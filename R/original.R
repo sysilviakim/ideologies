@@ -1,3 +1,5 @@
+source(here::here("R", "utilities.R"))
+
 # 데이터 불러오기
 data <- read.csv(here("data", "raw", "CCES22_Common_OUTPUT_vv_topost.csv"))
 
