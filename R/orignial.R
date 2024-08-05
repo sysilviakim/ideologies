@@ -1,23 +1,5 @@
-install.packages("haven")
-install.packages("gmodels", repos = "http://cran.r-project.org")
-install.packages("dplyr")
-install.packages("ggplot2")
-install.packages("patchwork")
-install.packages("stargazer")
-library(haven)
-library(gmodels)
-library(dplyr)
-library(ggplot2)
-library(patchwork)
-library(scales)
-library(stargazer)
-
-# 파일 경로 확인 및 현재 작업 디렉토리 설정
-file_path <- "C:/Users/82108/Desktop/Master/Mismatch_ideo/CCES22_Common_OUTPUT_vv_topost.csv"
-setwd("C:/Users/82108/Desktop/Master/Mismatch_ideo")  # 파일이 있는 디렉토리로 변경
-
 # 데이터 불러오기
-data <- read.csv(file_path)
+data <- read.csv(here("data", "raw", "CCES22_Common_OUTPUT_vv_topost.csv"))
 
 # Recoding--------------------------------------------------
 ## 인구통계 + 통제 변수--------------------------------------
