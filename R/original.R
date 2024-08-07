@@ -1,10 +1,10 @@
 source(here::here("R", "utilities.R"))
 
-# 데이터 불러오기
+# Read data
 data <- read.csv(here("data", "raw", "CCES22_Common_OUTPUT_vv_topost.csv"))
 
-# Recoding--------------------------------------------------
-## 인구통계 + 통제 변수--------------------------------------
+# Recoding----------------------------------------------------------------------
+## Demographic variables--------------------------------------------------------
 
 ## Gender
 data$gender4 <- as.character(data$gender4)
@@ -51,9 +51,34 @@ data$race_r <- factor(
 )
 table(data$race_r)
 
-## 7 point Party ID
+
+## state of Residence
+data$inputstate <- as.character(data$inputstate)
+
+## Region
+data$region <- as.character(data$region)
+
+
+### Party registration
+#data$CC22_360 <- as.character(data$CC22_360)
+#table(data$CC22_360)
+#data$CC22_360_r <- case_when(
+#  data$CC22_360 == 1 ~ "None",
+#  data$CC22_360 == 2 ~ "Democratic party",
+#  data$CC22_360 == 3 ~ "Republican party",
+#  TRUE ~ NA_character_
+#)
+#data$CC22_360_r <- factor(
+#  data$CC22_360_r,
+#  levels = c("None", "Republican party", "Democratic party"),
+#  labels = c("None", "Republican party", "Democratic party")
+#)
+
+
+
+## 7 point Party ID-----------------------------------------------------------
 # R -> D(+)
-# Not sure, independent, dk -> Non-partisan으로 다 묶음
+# Not sure, independent, dk -> Non-partisan
 table(data$pid7)
 data$pid7 <- as.character(data$pid7)
 data$pid7_r <- case_when(
@@ -73,30 +98,7 @@ data$pid7_r <- factor(
   )
 )
 table(data$pid7_r)
-
-## state of Residence
-data$inputstate <- as.character(data$inputstate)
-
-## Region
-data$region <- as.character(data$region)
-
-## Party registration
-data$CC22_360 <- as.character(data$CC22_360)
-table(data$CC22_360)
-data$CC22_360_r <- case_when(
-  data$CC22_360 == 1 ~ "None",
-  data$CC22_360 == 2 ~ "Democratic party",
-  data$CC22_360 == 3 ~ "Republican party",
-  TRUE ~ NA_character_
-)
-data$CC22_360_r <- factor(
-  data$CC22_360_r,
-  levels = c("None", "Republican party", "Democratic party"),
-  labels = c("None", "Republican party", "Democratic party")
-)
-
-table(data$CC22_360_r)
-## 독립변수-----------------------------------------------
+## independent variable--------------------------------------------------------
 # 0 = Republican, 1 = Democrat
 # Health care
 data$CC22_327a_r <- ifelse(data$CC22_327a == 1, 1, 0)
@@ -217,8 +219,8 @@ data$CC22_340a_r <- factor(
   labels = c(1, 2, 3, 4, 5, 6, 7)
 )
 table(data$CC22_340a_r)
-## 종속변수-----------------------------------------------------
-# 2020대선 turnout
+## dependent variable-----------------------------------------------------------
+### 2020 president election turnout---------------------------------------------
 
 table(data$presvote20post)
 data$presvote20post <- as.character(data$presvote20post)
@@ -227,15 +229,47 @@ data$presvote20post_r <- case_when(
   data$presvote20post == 6 ~ "No"
 )
 data$presvote20post_r <- factor(data$presvote20post_r,
-  levels = c("No", "Yes"),
-  labels = c(0, 1)
+                                levels = c("No", "Yes"),
+                                labels = c(0, 1)
 )
 
 table(data$presvote20post_r)
 class(data$presvote20post_r)
 
-# Operational ideology-----------------------------
-## 각 관측치 별로 몇개의 issue == 1이 있는지 파악하기
+### political interest----------------------------------------------------------
+# 3 : most of the time
+# 2 : some ot the time
+# 1 : only now and then
+# 0 : Hardly at all & Don't know
+table(data$newsint)
+data$newsint_r <- case_when(
+  data$newsint == 1 ~ 3,
+  data$newsint == 2 ~ 2,
+  data$newsint == 3 ~ 1,
+  data$newsint %in% c(4, 7) ~ 0,
+) 
+table(data$newsint_r)
+
+### money donate----------------------------------------------------------------
+data$CC22_430b_r <- apply(data[, c("CC22_430b_1", "CC22_430b_2", "CC22_430b_3",
+                                   "CC22_430b_4","CC22_430b_5", "CC22_430b_6", 
+                                   "CC22_430b_7", "CC22_430b_8", 
+                                   "CC22_430b_9", "CC22_430b_10")], 1, function(row) {
+                                     if(any(row == 1, na.rm = TRUE)) {
+                                       return(1)
+                                     } else {
+                                       return(0)
+                                     }
+                                   })
+data$CC22_430b_r <- ifelse(data$CC22_430b_1 == 1|data$CC22_430b_2 == 1|
+                             data$CC22_430b_3 == 1|data$CC22_430b_4 == 1|
+                             data$CC22_430b_5 == 1|data$CC22_430b_6 == 1|
+                             data$CC22_430b_7 == 1|data$CC22_430b_8 == 1|
+                             data$CC22_430b_9 == 1|data$CC22_430b_10 == 1, 1, 0)
+table(data$CC22_430b_r)
+
+# Operational ideology----------------------------------------------------------
+## How many 'issue == 1'
 
 data <- data %>%
   mutate(
@@ -251,16 +285,18 @@ data <- data %>%
     )
   )
 
-## NA나 상징적 중도가 없는 프레임 생성
+## exclude "NA" or "symbolic moderate"
 filtered_data <- data %>%
   filter(
-    !is.na(presvote20post_r) & !is.na(pid7_r) & !is.na(CC22_340a_r) &
+    !is.na(pid7_r) & !is.na(CC22_340a_r) &
       !is.na(gender4_r) & !is.na(educ_r) &
       !is.na(race_r) & !is.na(inputstate) &
-      !is.na(sum_ones) & CC22_340a_r != "4"
+      !is.na(sum_ones)& CC22_340a_r != "4"
   )
 
-## smybolic을 facotr에서 numeric으로: 대소 비교를 통한 sub-grouping
+
+## smybolic ido: facotr --> numeric으로: 대소 비교를 통한 sub-grouping
+# (이걸 왜 했는지 기억이 안나네)
 filtered_data$CC22_340a_r_n <-
   as.numeric(as.character(filtered_data$CC22_340a_r))
 class(filtered_data$CC22_340a_r_n)
@@ -268,52 +304,52 @@ class(filtered_data$CC22_340a_r_n)
 table(filtered_data$CC22_340a_r)
 
 
-## 상징적 진보와 상징적 보수의 구분
-# data$CC22_340a_r < 4: 상징적 보수인 관측치들
+## Distinguish symbolic liberal and conservative
+# data$CC22_340a_r < 4: symbolic conservative
 filtered_data <- filtered_data %>%
   mutate(sym_C = ifelse(CC22_340a_r_n < 4, 1, 0))
 
 
-# data$CC22_340a_r > 4: 상징적 진보인 관측치들
+# data$CC22_340a_r > 4: symbolic liberal
 filtered_data <- filtered_data %>%
   mutate(sym_L = ifelse(CC22_340a_r_n > 4, 1, 0))
 
 
-# 1. data$sym_L == 1 인 관측치들의 sum_ones 분포
+# 1. Distribution of data$sym_L == 1
 plot_sym_L <- ggplot(filtered_data %>% filter(sym_L == 1), aes(x = sum_ones)) +
   geom_histogram(binwidth = 1, fill = "blue", color = "black") +
   labs(
-    title = "상징적 진보",
-    x = "진보이슈 지지수",
-    y = "관측치"
+    title = "symbolic liberal",
+    x = "Liberal issue support",
+    y = "number of observations"
   ) +
   theme_minimal()
 
-# 2. data$sym_C == 1 인 관측치들의 sum_ones 분포
+# 2. Distribution of data$sym_C == 1
 plot_sym_C <- ggplot(filtered_data %>% filter(sym_C == 1), aes(x = sum_ones)) +
   geom_histogram(binwidth = 1, fill = "red", color = "black") +
   labs(
-    title = "상징적 보수",
-    x = "진보이슈 지지수",
-    y = "관측치"
+    title = "symbolic conservative",
+    x = "Liberal issue support",
+    y = "number of obervations"
   ) +
   theme_minimal()
 
-# 그래프 출력
+# Graph visualization
 plot_sym_L + plot_sym_C
 
-# 각각 분포의 median: 진보 = 7, 보수 = 20
-# Mismatch----------------------------------------------------------------------
+
+# Mismatch/Incongruity----------------------------------------------------------
 ## 2 levels of classification---------------------------------------------------
 
-# 상징적 진보, 보수 별로 비일관적인 관측치들 분리
+# Find incongruous observations from each group(sym_L and sym_C)
 filtered_data <- filtered_data %>%
   mutate(
     sym_L_inco = ifelse(sym_L == 1 & sum_ones < 11, 1, 0),
     sym_C_inco = ifelse(sym_C == 1 & sum_ones >= 11, 1, 0)
   )
 
-# data$inco: 상징적 이념과 무관한 전체 비일관적 관측치
+# Total incongruity regardless of symbolic ideology (data$inco)
 filtered_data <- filtered_data %>%
   mutate(inco = ifelse(sym_L_inco == 1 | sym_C_inco == 1, 1, 0))
 
@@ -321,9 +357,9 @@ table(filtered_data$sym_L_inco)
 table(filtered_data$sym_C_inco)
 table(filtered_data$inco)
 
-## 비일관적인 유권자는 몇 퍼센트?-----------------------------------------------
+## Distribution of incongruous electorate---------------------------------------
 
-# 상징 진보, 보수 각각 관측치 수
+# Number of sym_L, sym_C observations
 num_sym_L <- sum(filtered_data$sym_L == 1, na.rm = TRUE)
 num_sym_L
 num_sym_L_inco <- sum(filtered_data$sym_L_inco == 1, na.rm = TRUE)
@@ -334,17 +370,17 @@ num_sym_C
 num_sym_C_inco <- sum(filtered_data$sym_C_inco == 1, na.rm = TRUE)
 num_sym_C_inco
 
-# 비율
+# ratio by symbolic ideology
 num_sym_L_inco / num_sym_L
 num_sym_C_inco / num_sym_C
 
-# 전체 비율
+# Total ratio
 num_inco <- sum(filtered_data$inco == 1, na.rm = TRUE)
 num_inco
 
 num_inco / (num_sym_L + num_sym_C)
 
-# 상징적 보수, 진보 각각 평균값, 중앙값, 표준편차
+# mean, median, sd
 median_sym_L <-
   median(filtered_data$sum_ones[filtered_data$sym_L == 1], na.rm = TRUE)
 mean_sym_L <-
@@ -359,7 +395,7 @@ mean_sym_C <-
 sd_sym_C <-
   sd(filtered_data$sum_ones[filtered_data$sym_C == 1], na.rm = TRUE)
 
-# Output the results
+# Output of the results
 median_sym_L
 mean_sym_L
 sd_sym_L
@@ -368,30 +404,56 @@ median_sym_C
 mean_sym_C
 sd_sym_C
 
-# 회귀분석----------------------------------------------------------------------
-## 종속 변수를 숫자형으로 변환
-filtered_data$presvote20post_r <-
-  as.numeric(as.character(filtered_data$presvote20post_r))
-class(filtered_data$presvote20post_r)
-m <- lm(
-  presvote20post_r ~
-    inco + pid7_r + CC22_340a_r + gender4_r + educ_r + race_r + inputstate,
-  data = filtered_data
-)
-summary(m)
+# Regression--------------------------------------------------------------------
+## m1: Interaction term of (pid7) and incongruity-------------------------------
+filtered_data1 <- filtered_data %>%
+  filter(
+    !is.na(presvote20post_r)
+  )
+## turnout <-- numeric 
+filtered_data1$presvote20post_r <-
+  as.numeric(as.character(filtered_data1$presvote20post_r))
+class(filtered_data1$presvote20post_r)
 
-## 결과표 예쁘게 출력
-stargazer(m, type = "text", align = TRUE, no.space = TRUE)
-
-## 정당일체감(pid7)과 비일관성의 상호작용 항 포함
-## (pid는 독립변수 측정에 사용되지 않았음)
-m2 <- lm(
+m1 <- lm(
   presvote20post_r ~
     inco + pid7_r + CC22_340a_r + pid7_r:inco +
     gender4_r + educ_r + race_r + inputstate,
-  data = filtered_data
+  data = filtered_data1
+)
+summary(m1)
+
+## Result1
+stargazer(m1, type = "text", align = TRUE, no.space = TRUE)
+
+
+## m2: political interest ~ incongruity-----------------------------------------
+filtered_data2 <- filtered_data %>%
+  filter(
+    !is.na(newsint_r)
+  )
+
+m2 <- lm(
+  newsint_r ~
+    inco + pid7_r + CC22_340a_r + pid7_r:inco +
+    gender4_r + educ_r + race_r + inputstate,
+  data = filtered_data2
 )
 summary(m2)
 
-## 결과표 예쁘게 출력
+## Result2
 stargazer(m2, type = "text", align = TRUE, no.space = TRUE)
+
+## m3: money donation ~ incongruity---------------------------------------------
+filtered_data3 <- filtered_data %>%
+  filter(
+    !is.na(CC22_430b_r)
+  )
+m3 <- lm(CC22_430b_r ~ inco + pid7_r + CC22_340a_r + pid7_r:inco +
+           gender4_r + educ_r + race_r + inputstate,
+         data = filtered_data)
+summary(m3)
+
+## Result3
+stargazer(m3, type = "text", align = TRUE, no.space = TRUE)
+
