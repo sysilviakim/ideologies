@@ -408,7 +408,7 @@ sd_sym_C
 ## m1: Interaction term of (pid7) and incongruity-------------------------------
 filtered_data1 <- filtered_data %>%
   filter(
-    !is.na(presvote20post_r)
+    !is.na(presvote20post_r) & !is.na(newsint_r)
   )
 ## turnout <-- numeric 
 filtered_data1$presvote20post_r <-
@@ -417,7 +417,7 @@ class(filtered_data1$presvote20post_r)
 
 m1 <- lm(
   presvote20post_r ~
-    inco + pid7_r + CC22_340a_r + pid7_r:inco +
+    inco + pid7_r + newsint_r + CC22_340a_r + pid7_r:inco +
     gender4_r + educ_r + race_r + inputstate,
   data = filtered_data1
 )
@@ -427,33 +427,16 @@ summary(m1)
 stargazer(m1, type = "text", align = TRUE, no.space = TRUE)
 
 
-## m2: political interest ~ incongruity-----------------------------------------
+## m2: money donation ~ incongruity---------------------------------------------
 filtered_data2 <- filtered_data %>%
-  filter(
-    !is.na(newsint_r)
-  )
-
-m2 <- lm(
-  newsint_r ~
-    inco + pid7_r + CC22_340a_r + pid7_r:inco +
-    gender4_r + educ_r + race_r + inputstate,
-  data = filtered_data2
-)
-summary(m2)
-
-## Result2
-stargazer(m2, type = "text", align = TRUE, no.space = TRUE)
-
-## m3: money donation ~ incongruity---------------------------------------------
-filtered_data3 <- filtered_data %>%
   filter(
     !is.na(CC22_430b_r)
   )
 m3 <- lm(CC22_430b_r ~ inco + pid7_r + CC22_340a_r + pid7_r:inco +
            gender4_r + educ_r + race_r + inputstate,
-         data = filtered_data)
-summary(m3)
+         data = filtered_data2)
+summary(m2)
 
-## Result3
-stargazer(m3, type = "text", align = TRUE, no.space = TRUE)
+## Result3  
+stargazer(m2, type = "text", align = TRUE, no.space = TRUE)
 
