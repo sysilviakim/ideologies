@@ -432,11 +432,11 @@ filtered_data2 <- filtered_data %>%
   filter(
     !is.na(CC22_430b_r)
   )
-m3 <- lm(CC22_430b_r ~ inco + pid7_r + CC22_340a_r + pid7_r:inco +
+m2 <- lm(CC22_430b_r ~ inco + pid7_r + CC22_340a_r + pid7_r:inco +
            gender4_r + educ_r + race_r + inputstate,
          data = filtered_data2)
 summary(m2)
 
-## Result3  
+## Result2  
 stargazer(m2, type = "text", align = TRUE, no.space = TRUE)
 
