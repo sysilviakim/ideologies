@@ -1,10 +1,16 @@
 source(here::here("R", "utilities.R"))
 
-# Read data
+# Read data 2022
 data <- read.csv(here("data", "raw", "CCES22_Common_OUTPUT_vv_topost.csv"))
 
 # Recoding----------------------------------------------------------------------
 ## Demographic variables--------------------------------------------------------
+
+## Age
+data$age <- 2022 - data$birthyr
+
+class(data$age)
+table(data$age)
 
 ## Gender
 data$gender4 <- as.character(data$gender4)
@@ -30,8 +36,7 @@ data$educ_r <- case_when(
 
 data$educ_r <- factor(
   data$educ_r,
-  levels = c("Under HS", "HS", "College", "post-grad"),
-  labels = c("Under HS", "HS", "College", "post-grad")
+  levels = c("Under HS", "HS", "College", "post-grad")
 )
 
 ## Race
@@ -51,32 +56,103 @@ data$race_r <- factor(
 )
 table(data$race_r)
 
+## family income
+# "Prefer not to say" excluded(NA)
+data$faminc_new <- as.character(data$faminc_new)
+data$faminc_new_r <- case_when(
+  data$faminc_new == 1 ~ "1",
+  data$faminc_new == 2 ~ "2",
+  data$faminc_new == 3 ~ "3",
+  data$faminc_new == 4 ~ "4",
+  data$faminc_new == 5 ~ "5",
+  data$faminc_new == 6 ~ "6",
+  data$faminc_new == 7 ~ "7",
+  data$faminc_new == 8 ~ "8",
+  data$faminc_new == 9 ~ "9",
+  data$faminc_new == 10 ~ "10",
+  data$faminc_new == 11 ~ "11",
+  data$faminc_new == 12 ~ "12",
+  data$faminc_new == 13 ~ "13",
+  data$faminc_new == 14 ~ "14",
+  data$faminc_new == 15 ~ "15",
+  data$faminc_new == 16 ~ "16",
+  data$faminc_new == 97 ~ NA
+)
+
+data$faminc_new_r <- factor(
+  data$faminc_new_r,
+  levels = c("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11",
+             "12", "13", "14", "15", "16")
+)
+table(data$faminc_new)
+table(data$faminc_new_r)
+
 
 ## state of Residence
 data$inputstate <- as.character(data$inputstate)
 
-## Region
-data$region <- as.character(data$region)
+## religion
+data$religpew <- as.character(data$religpew)
+data$relig <- case_when(
+  data$religpew == 1 ~ "Protestant",
+  data$religpew == 2 ~ "Roman Catholic",
+  data$religpew == 3 ~ "Mormon",
+  data$religpew == 4 ~ "Eastern Orthodox ",
+  data$religpew == 5 ~ "Jewish",
+  data$religpew == 6 ~ "Muslim",
+  data$religpew == 7 ~ "Buddhist",
+  data$religpew == 8 ~ "Hindu",
+  data$religpew == 9 ~ "Atheist",
+  data$religpew == 10 ~ "Agnostic",
+  data$religpew == 11 ~ "None",
+  data$religpew == 12 ~ "etc",
+)
+class(data$religpew)
+
+## Voter Registartion
+data$votereg_r <- case_when(
+  data$votereg == 1 ~ "Yes",
+  data$votereg == 2 ~ "No",
+  data$votereg == 3 ~ "Don't know"
+)
+data$votereg_r <- factor(data$votereg_r, levels = c("Yes", "No", "Don't know"))
+
+table(data$votereg)
+class(data$votereg_r)
 
 
-### Party registration
-#data$CC22_360 <- as.character(data$CC22_360)
-#table(data$CC22_360)
-#data$CC22_360_r <- case_when(
-#  data$CC22_360 == 1 ~ "None",
-#  data$CC22_360 == 2 ~ "Democratic party",
-#  data$CC22_360 == 3 ~ "Republican party",
-#  TRUE ~ NA_character_
-#)
-#data$CC22_360_r <- factor(
-#  data$CC22_360_r,
-#  levels = c("None", "Republican party", "Democratic party"),
-#  labels = c("None", "Republican party", "Democratic party")
-#)
+
+### political interest----------------------------------------------------------
+# 3 : most of the time
+# 2 : some ot the time
+# 1 : only now and then
+# 0 : Hardly at all & Don't know
+table(data$newsint)
+data$newsint_r <- case_when(
+  data$newsint == 1 ~ 3,
+  data$newsint == 2 ~ 2,
+  data$newsint == 3 ~ 1,
+  data$newsint %in% c(4, 7) ~ 0,
+)
+table(data$newsint_r)
+
+### media exposure -------------------------------------------------------------
+data$midex24 <- ifelse(data$CC22_300_1 == 1 | data$CC22_300_2 == 1 |
+                       data$CC22_300_3 == 1 | data$CC22_300_4 == 1 |
+                       data$CC22_300_5 == 2, 1, 0)
+data$midex24 <- case_when(
+  data$midex24 == 1 ~ "Yes",
+  data$midex24 == 0 ~ "No"
+)
+data$midex24 <- factor(data$midex24, levels = c("No", "Yes"))
+
+table(data$midex24)
 
 
+class(data$midex24)
 
-## 7 point Party ID-----------------------------------------------------------
+
+## 7 point Party ID-------------------------------------------------------------
 # R -> D(+)
 # Not sure, independent, dk -> Non-partisan
 table(data$pid7)
@@ -199,7 +275,7 @@ table(data$CC22_333e_r)
 ## 0: Conservative ~ 1: Liberal
 data$CC22_340a <- as.character(data$CC22_340a)
 table(data$CC22_340a)
-data$CC22_340a_r <- case_when(
+data$sym_ideo <- case_when(
   data$CC22_340a == 1 ~ "Very liberal",
   data$CC22_340a == 2 ~ "Liberal",
   data$CC22_340a == 3 ~ "Somewhat liberal",
@@ -210,15 +286,15 @@ data$CC22_340a_r <- case_when(
   TRUE ~ NA_character_
 )
 
-data$CC22_340a_r <- factor(
-  data$CC22_340a_r,
+data$sym_ideo <- factor(
+  data$sym_ideo,
   levels = c(
     "Very conservative", "Conservative", "Somewhat conservative",
     "Moderate", "Somewhat liberal", "Liberal", "Very liberal"
   ),
   labels = c(1, 2, 3, 4, 5, 6, 7)
 )
-table(data$CC22_340a_r)
+table(data$sym_ideo)
 ## dependent variable-----------------------------------------------------------
 ### 2020 president election turnout---------------------------------------------
 
@@ -229,44 +305,31 @@ data$presvote20post_r <- case_when(
   data$presvote20post == 6 ~ "No"
 )
 data$presvote20post_r <- factor(data$presvote20post_r,
-                                levels = c("No", "Yes"),
-                                labels = c(0, 1)
+  levels = c("No", "Yes"),
+  labels = c(0, 1)
 )
 
 table(data$presvote20post_r)
 class(data$presvote20post_r)
 
-### political interest----------------------------------------------------------
-# 3 : most of the time
-# 2 : some ot the time
-# 1 : only now and then
-# 0 : Hardly at all & Don't know
-table(data$newsint)
-data$newsint_r <- case_when(
-  data$newsint == 1 ~ 3,
-  data$newsint == 2 ~ 2,
-  data$newsint == 3 ~ 1,
-  data$newsint %in% c(4, 7) ~ 0,
-) 
-table(data$newsint_r)
+### Political participation-----------------------------------------------------
+## Contact a public official 
+data$CC22_430a_5 <- as.character(data$CC22_430a_5)
+data$cntpubof <- case_when(
+  data$CC22_430a_5 == 1 ~ "1",
+  data$CC22_430a_5 == 2 ~ "0"
+)
 
-### money donate----------------------------------------------------------------
-data$CC22_430b_r <- apply(data[, c("CC22_430b_1", "CC22_430b_2", "CC22_430b_3",
-                                   "CC22_430b_4","CC22_430b_5", "CC22_430b_6", 
-                                   "CC22_430b_7", "CC22_430b_8", 
-                                   "CC22_430b_9", "CC22_430b_10")], 1, function(row) {
-                                     if(any(row == 1, na.rm = TRUE)) {
-                                       return(1)
-                                     } else {
-                                       return(0)
-                                     }
-                                   })
-data$CC22_430b_r <- ifelse(data$CC22_430b_1 == 1|data$CC22_430b_2 == 1|
-                             data$CC22_430b_3 == 1|data$CC22_430b_4 == 1|
-                             data$CC22_430b_5 == 1|data$CC22_430b_6 == 1|
-                             data$CC22_430b_7 == 1|data$CC22_430b_8 == 1|
-                             data$CC22_430b_9 == 1|data$CC22_430b_10 == 1, 1, 0)
-table(data$CC22_430b_r)
+table(data$cntpubof)
+
+## Donate money to a candidate, campaign, or political organization
+data$CC22_430a_6 <- as.character(data$CC22_430a_6)
+data$mondon <- case_when(
+  data$CC22_430a_6 == 1 ~ "1",
+  data$CC22_430a_6 == 2 ~ "0"
+)
+
+table(data$mondon)
 
 # Operational ideology----------------------------------------------------------
 ## How many 'issue == 1'
@@ -285,34 +348,36 @@ data <- data %>%
     )
   )
 
-## exclude "NA" or "symbolic moderate"
+### exclude "NA" or "symbolic moderate"-----------------------------------------
 filtered_data <- data %>%
   filter(
-    !is.na(pid7_r) & !is.na(CC22_340a_r) &
+    !is.na(pid7_r) & !is.na(sym_ideo) &
       !is.na(gender4_r) & !is.na(educ_r) &
-      !is.na(race_r) & !is.na(inputstate) &
-      !is.na(sum_ones)& CC22_340a_r != "4"
+      !is.na(race_r) & !is.na(faminc_new_r) &
+      !is.na(age) & !is.na(relig) &
+      !is.na(inputstate) & !is.na(newsint_r) &
+      !is.na(sum_ones) & sym_ideo != "4"
   )
 
 
 ## smybolic ido: facotr --> numeric으로: 대소 비교를 통한 sub-grouping
 # (이걸 왜 했는지 기억이 안나네)
-filtered_data$CC22_340a_r_n <-
-  as.numeric(as.character(filtered_data$CC22_340a_r))
-class(filtered_data$CC22_340a_r_n)
+filtered_data$sym_ideo_n <-
+  as.numeric(as.character(filtered_data$sym_ideo))
+class(filtered_data$sym_ideo_n)
 
-table(filtered_data$CC22_340a_r)
+table(filtered_data$sym_ideo)
 
 
 ## Distinguish symbolic liberal and conservative
-# data$CC22_340a_r < 4: symbolic conservative
+# data$sym_ideo < 4: symbolic conservative
 filtered_data <- filtered_data %>%
-  mutate(sym_C = ifelse(CC22_340a_r_n < 4, 1, 0))
+  mutate(sym_C = ifelse(sym_ideo_n < 4, 1, 0))
 
 
-# data$CC22_340a_r > 4: symbolic liberal
+# data$sym_ideo > 4: symbolic liberal
 filtered_data <- filtered_data %>%
-  mutate(sym_L = ifelse(CC22_340a_r_n > 4, 1, 0))
+  mutate(sym_L = ifelse(sym_ideo_n > 4, 1, 0))
 
 
 # 1. Distribution of data$sym_L == 1
@@ -408,17 +473,17 @@ sd_sym_C
 ## m1: Interaction term of (pid7) and incongruity-------------------------------
 filtered_data1 <- filtered_data %>%
   filter(
-    !is.na(presvote20post_r) & !is.na(newsint_r)
+    !is.na(presvote20post_r)
   )
-## turnout <-- numeric 
+## turnout <-- numeric
 filtered_data1$presvote20post_r <-
   as.numeric(as.character(filtered_data1$presvote20post_r))
 class(filtered_data1$presvote20post_r)
 
 m1 <- lm(
   presvote20post_r ~
-    inco + pid7_r + newsint_r + CC22_340a_r + pid7_r:inco +
-    gender4_r + educ_r + race_r + inputstate,
+    inco + pid7_r + newsint_r + midex24 + votereg_r + age + relig + 
+    gender4_r + faminc_new_r + educ_r + race_r + inputstate,
   data = filtered_data1
 )
 summary(m1)
@@ -426,17 +491,42 @@ summary(m1)
 ## Result1
 stargazer(m1, type = "text", align = TRUE, no.space = TRUE)
 
-
-## m2: money donation ~ incongruity---------------------------------------------
+## m2, 3: Political participation ~ incongruity------------------------------------
 filtered_data2 <- filtered_data %>%
   filter(
-    !is.na(CC22_430b_r)
+    !is.na(cntpubof)
   )
-m2 <- lm(CC22_430b_r ~ inco + pid7_r + CC22_340a_r + pid7_r:inco +
-           gender4_r + educ_r + race_r + inputstate,
-         data = filtered_data2)
+filtered_data2$cntpubof <-
+  as.numeric(as.character(filtered_data2$cntpubof))
+class(filtered_data2$cntpubof)
+
+m2 <- lm(
+  cntpubof ~ inco + pid7_r + newsint_r + midex24 + votereg_r +
+    age + relig + gender4_r + faminc_new_r + educ_r + race_r + inputstate,
+  data = filtered_data2
+)
 summary(m2)
 
-## Result2  
+## Result2
 stargazer(m2, type = "text", align = TRUE, no.space = TRUE)
+
+## m3
+filtered_data3 <- filtered_data %>%
+  filter(
+    !is.na(mondon)
+  )
+filtered_data3$mondon <-
+  as.numeric(as.character(filtered_data3$mondon))
+class(filtered_data3$mondon)
+m3 <- lm(
+  mondon ~ inco + pid7_r  + newsint_r + midex24 + votereg_r +
+    age + relig + gender4_r + faminc_new_r + educ_r + race_r + inputstate,
+  data = filtered_data3
+)
+summary(m3)
+
+## Result3
+stargazer(m3, type = "text", align = TRUE, no.space = TRUE)
+
+
 
