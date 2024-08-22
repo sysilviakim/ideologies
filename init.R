@@ -24,4 +24,9 @@ install.packages("janitor")
 install.packages("xtable")
 install.packages("styler")
 
+# Project specific libraries
+install.packages("gmodels")
+install.packages("patchwork")
+install.packages("stargazer")
+
 renv::snapshot()
