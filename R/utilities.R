@@ -1,8 +1,12 @@
 # Libraries ====================================================================
+## Tidyverse
 library(plyr)
 library(tidyverse)
-library(janitor)
+library(readxl)
 library(haven)
+
+## Others
+library(janitor)
 library(gmodels)
 library(patchwork)
 library(scales)
