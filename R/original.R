@@ -482,7 +482,7 @@ class(filtered_data1$presvote20post_r)
 
 m1 <- lm(
   presvote20post_r ~
-    inco + pid7_r + newsint_r + midex24 + votereg_r + age + relig + 
+    inco + pid7_r + newsint_r + midex24 + votereg_r+ pid7_r:inco + age + relig + 
     gender4_r + faminc_new_r + educ_r + race_r + inputstate,
   data = filtered_data1
 )
@@ -501,7 +501,7 @@ filtered_data2$cntpubof <-
 class(filtered_data2$cntpubof)
 
 m2 <- lm(
-  cntpubof ~ inco + pid7_r + newsint_r + midex24 + votereg_r +
+  cntpubof ~ inco + pid7_r + newsint_r + midex24 + votereg_r + pid7_r:inco +
     age + relig + gender4_r + faminc_new_r + educ_r + race_r + inputstate,
   data = filtered_data2
 )
@@ -519,7 +519,7 @@ filtered_data3$mondon <-
   as.numeric(as.character(filtered_data3$mondon))
 class(filtered_data3$mondon)
 m3 <- lm(
-  mondon ~ inco + pid7_r  + newsint_r + midex24 + votereg_r +
+  mondon ~ inco + pid7_r  + newsint_r + midex24 + votereg_r + pid7_r:inco +
     age + relig + gender4_r + faminc_new_r + educ_r + race_r + inputstate,
   data = filtered_data3
 )
