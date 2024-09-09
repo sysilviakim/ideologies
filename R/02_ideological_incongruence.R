@@ -1,0 +1,102 @@
+source(here::here("R", "utilities.R"))
+
+# Setup ========================================================================
+load(here("data", "tidy", "ces_final.Rda"))
+crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
+  clean_names()
+names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+
+# Is supporting/opposing this issue 
+# Dem/liberal leaning or Rep/conservative leaning? =============================
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        ## Repeal entire Affordable Care Act
+        health_repeal_aca = if_else(
+          health_repeal_aca == "Support", "Rep", "Dem"
+        ),
+        ## Ban assault rifles
+        gun_ban_rifles = if_else(
+          gun_ban_rifles == "Support", "Dem", "Rep"
+        ),
+        ## Obtain concealed-carry permit easily
+        gun_concealed_carry = if_else(
+          gun_concealed_carry == "Support", "Rep", "Dem"
+        ),
+        ## Unconditionally allow abortion
+        abortion_unconditional = if_else(
+          abortion_unconditional == "Support", "Dem", "Rep"
+        ),
+        ## Only in emergency situation ---> check?
+        abortion_emergency = if_else(
+          abortion_emergency == "Support", "Rep", "Dem"
+        ),
+        ## Prohibit all after 20w ---> check?
+        abortion_20weeks = if_else(
+          abortion_20weeks == "Support", "Rep", "Dem"
+        ),
+        ## Allow employers to decline coverage of abortions in insurance
+        abortion_insurance = if_else(
+          abortion_insurance == "Support", "Rep", "Dem"
+        ),
+        ## Prohibit the expenditure of funds by federal law for any abortion
+        abortion_expenditure = if_else(
+          abortion_expenditure == "Support", "Rep", "Dem"
+        ),
+        ## Regulate carbon dioxide emissions
+        environment_emissions = if_else(
+          environment_emissions == "Support", "Dem", "Rep"
+        ),
+        ## Require that each state use a minimum amount of renewable fuels
+        environment_renewable = if_else(
+          environment_renewable == "Support", "Dem", "Rep"
+        ),
+        ## Strengthen the EPA's enforcement of the Clean Air Act & Clean Water Act
+        environment_clean = if_else(
+          environment_clean == "Support", "Dem", "Rep"
+        ),
+        ## Raise the average fuel efficiency for all cars/trucks
+        environment_efficiency = if_else(
+          environment_efficiency == "Support", "Dem", "Rep"
+        )
+      ) %>%
+      ## Now turn Dem to 1 and Rep to 0
+      mutate(
+        across(
+          matches(
+            paste0(
+              "abortion|affirmative|environment|marriage|gun|health|",
+              "immigration|military|gun|police|tax|trade"
+            )
+          ),
+          ~ if_else(.x == "Dem", 1, 0)
+        )
+      )
+  )
+
+# Average per issue area =======================================================
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        ## Only one variable
+        health = rowMeans(select(., matches("^health_"))),
+        gun = rowMeans(select(., matches("^gun_"))),
+        abortion = rowMeans(select(., matches("^abortion_"))),
+        environment = rowMeans(select(., matches("^environment_"))),
+      ) %>%
+      select(-matches("^health_|^gun_|^abortion_|^environment_"))
+  )
+
+ces_final %>%
+  map_dbl(~ mean(.$health, na.rm = TRUE))
+ces_final %>%
+  map_dbl(~ mean(.$gun, na.rm = TRUE))
+ces_final %>%
+  map_dbl(~ mean(.$abortion, na.rm = TRUE))
+ces_final %>%
+  map_dbl(~ mean(.$environment, na.rm = TRUE))
+
+# Define mismatch/incongruity ==================================================
+
