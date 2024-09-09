@@ -63,6 +63,9 @@ ces_succinct <- ces_data %>%
         ideo7 := crosswalk %>%
           filter(variable == "7-point Ideology") %>%
           .[[.y]],
+        political_interest = crosswalk %>%
+          filter(variable == "Political interest") %>%
+          .[[.y]],
         health_repeal_aca := crosswalk %>%
           filter(variable == "Repeal entire Affordable Care Act") %>%
           .[[.y]],
@@ -98,9 +101,6 @@ ces_succinct <- ces_data %>%
           .[[.y]],
         environment_efficiency = crosswalk %>%
           filter(variable == "Average fuel efficiency for cars") %>%
-          .[[.y]],
-        political_interest = crosswalk %>%
-          filter(variable == "Political interest") %>%
           .[[.y]],
         participation_turnout = crosswalk %>%
           filter(variable == "General election turnout") %>%
@@ -145,16 +145,12 @@ ces_succinct$yr2014 %>%
   ) %>%
   map(~ table(.x))
 
-## Dependent variables ---------------------------------------------------------
-ces_succinct %>%
-  map(~ table(.x$participation_turnout))
-
 ces_final <- ces_succinct %>%
   map(
     ~ .x %>%
       mutate(
-        ## participation_turnout: fortunately, this variable never changed.
-        ## Convert to binary turnout
+        ## Participation -------------------------------------------------------
+        ## Fortunately, turnout variable never changed; convert to binary
         participation_turnout = if_else(participation_turnout == 5, 1, 0),
         participation_turnout = factor(
           participation_turnout,
@@ -169,6 +165,7 @@ ces_final <- ces_succinct %>%
             labels = c("Participated", "Not")
           )
         ),
+        ## Issues --------------------------------------------------------------
         across(
           matches(
             paste0(
@@ -181,7 +178,71 @@ ces_final <- ces_succinct %>%
             levels = c(1, 2),
             labels = c("Support", "Oppose")
           )
+        ),
+        ## Demographics --------------------------------------------------------
+        gender = factor(
+          gender,
+          levels = c(1, 2, 3, 4),
+          labels = c("Man", "Woman", "Other", "Other")
+        ),
+        ## birth year
+        educ = factor(
+          educ,
+          levels = unname(attributes(ces_succinct$yr2014$educ)$labels),
+          labels = names(attributes(ces_succinct$yr2014$educ)$labels)
+        ),
+        race = case_when(
+          race == 1 ~ "White",
+          race == 2 ~ "Black",
+          race == 3 ~ "Hispanic/Latino",
+          race == 4 ~ "Asian",
+          race > 4 ~ "Other"
+        ),
+        race = factor(
+          race, 
+          levels = c("White", "Black", "Hispanic/Latino", "Asian", "Other")
+        ),
+        income = factor(
+          income,
+          levels = unname(attributes(ces_succinct$yr2014$income)$labels),
+          labels = names(attributes(ces_succinct$yr2014$income)$labels)
+        ),
+        religion = case_when(
+          religion == 1 ~ "Protestant",
+          religion == 2 ~ "Catholic",
+          religion == 5 ~ "Jewish",
+          TRUE ~ "Other"
+        ),
+        religion = factor(
+          religion,
+          levels = c("Protestant", "Catholic", "Jewish", "Other")
+        ),
+        pid7 = factor(
+          pid7,
+          levels = unname(attributes(ces_succinct$yr2014$pid7)$labels),
+          labels = names(attributes(ces_succinct$yr2014$pid7)$labels)
+        ),
+        ideo7 = factor(
+          ideo7,
+          levels = unname(attributes(ces_succinct$yr2014$ideo7)$labels),
+          labels = names(attributes(ces_succinct$yr2014$ideo7)$labels)
+        ),
+        newsint = factor(
+          newsint,
+          levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
+          labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
         )
       )
-  )
+  ) %>%
+  ## Drop unused factor levels
+  map(droplevels)
+
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
+
+## Sanity check
+ces_final$yr2014 %>%
+  select(
+    -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
+  ) %>%
+  map(~ table(.x))
+
