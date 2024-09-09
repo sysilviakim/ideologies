@@ -66,10 +66,10 @@ ces_succinct <- ces_data %>%
         health_repeal_aca := crosswalk %>%
           filter(variable == "Repeal entire Affordable Care Act") %>%
           .[[.y]],
-        gun_ban_assault_rifles = crosswalk %>%
+        gun_ban_rifles = crosswalk %>%
           filter(variable == "Ban assault rifles") %>%
           .[[.y]],
-        gun_concealed_carry_permit = crosswalk %>%
+        gun_concealed_carry = crosswalk %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
