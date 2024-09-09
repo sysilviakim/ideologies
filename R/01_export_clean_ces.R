@@ -120,7 +120,9 @@ ces_succinct <- ces_data %>%
         participation_donate = crosswalk %>%
           filter(variable == "Money donate") %>%
           .[[.y]]
-      )
+      ) %>%
+      ## Let's not use this
+      select(-participation_turnout_past)
   )
 save(ces_succinct, file = here("data", "tidy", "ces_succinct.Rda"))
 
@@ -133,3 +135,53 @@ ces_succinct %>%
 # Unify the variable coding ====================================================
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
+load(here("data", "tidy", "ces_succinct.Rda"))
+
+## Try this for all years to detect immediately weird cases
+## Most issues are consistently 1 = Yes/Support, 2 = No/Oppose
+ces_succinct$yr2014 %>%
+  select(
+    -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
+  ) %>%
+  map(~ table(.x))
+
+## Dependent variables ---------------------------------------------------------
+ces_succinct %>%
+  map(~ table(.x$participation_turnout))
+
+ces_final <- ces_succinct %>%
+  map(
+    ~ .x %>%
+      mutate(
+        ## participation_turnout: fortunately, this variable never changed.
+        ## Convert to binary turnout
+        participation_turnout = if_else(participation_turnout == 5, 1, 0),
+        participation_turnout = factor(
+          participation_turnout,
+          levels = c(1, 0),
+          labels = c("Voted", "Not Voted")
+        ),
+        across(
+          matches("^participation_") & !matches("turnout"),
+          ~ factor(
+            .x,
+            levels = c(1, 2),
+            labels = c("Participated", "Not")
+          )
+        ),
+        across(
+          matches(
+            paste0(
+              "abortion|affirmative|environment|marriage|gun|health|",
+              "immigration|military|gun|police|tax|trade"
+            )
+          ),
+          ~ factor(
+            .x,
+            levels = c(1, 2),
+            labels = c("Support", "Oppose")
+          )
+        )
+      )
+  )
+save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
