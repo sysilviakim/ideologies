@@ -76,7 +76,7 @@ ces_succinct <- ces_data %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
-          filter(variable == "Uncondtionally allow abortion") %>%
+          filter(variable == "Unconditionally allow abortion") %>%
           .[[.y]],
         abortion_emergency = crosswalk %>%
           filter(variable == "Only in emergency situation") %>%
@@ -231,12 +231,20 @@ ces_final <- ces_succinct %>%
           newsint,
           levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
           labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
+        ),
+        pid2 = case_when(
+          grepl("Democrat", pid7) ~ "Democrat",
+          grepl("Republican", pid7) ~ "Republican",
+          TRUE ~ NA
+        ),
+        symbolic = case_when(
+          grepl("Liberal", ideo7) ~ "Liberal",
+          grepl("Conservative", ideo7) ~ "Conservative"
         )
       )
   ) %>%
   ## Drop unused factor levels
   map(droplevels)
-
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 ## Sanity check
@@ -245,4 +253,3 @@ ces_final$yr2014 %>%
     -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
   ) %>%
   map(~ table(.x))
-
