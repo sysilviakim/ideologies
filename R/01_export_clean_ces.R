@@ -238,6 +238,15 @@ ces_succinct <- ces_succinct %>%
         symbolic = case_when(
           grepl("Liberal", ideo7) ~ "Liberal",
           grepl("Conservative", ideo7) ~ "Conservative"
+        ),
+        pid_strength = case_when(
+          grepl("Strong", pid7) ~ "Strong",
+          grepl("Not very strong", pid7) ~ "Not very strong",
+          grepl("Lean", pid7) ~ "Lean"
+        ),
+        pid_strength = factor(
+          pid_strength,
+          levels = c("Strong", "Not very strong", "Lean")
         )
       )
   ) %>%
