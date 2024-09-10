@@ -3,18 +3,9 @@ source(here::here("R", "utilities.R"))
 # Setup ========================================================================
 ## File variable name crosswalk
 crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
-  clean_names() %>%
-  filter(
-    !(
-      variable %in%
-        ## Vague entries that will not be able to work with dplyr::select
-        c(
-          "Healthcare", "Immigration", "Abortion", "Environment", "Gun control",
-          "Pol participation", "Money donate"
-        )
-    )
-  )
+  clean_names()
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+assert_that(nrow(crosswalk) > 100)
 
 ## File names by year, 2006--2022
 ces_list <- list(
@@ -30,19 +21,23 @@ ces_list <- list(
 )
 
 ## Is it worth pursuing all years available? Issues change
-## 2006--2022: none remains
-crosswalk[complete.cases(crosswalk), ]
+## 2006--2022: none remains on issues
+crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
 
-## 2014--2022: last five elections
-crosswalk <-
-  crosswalk[complete.cases(crosswalk %>% select(-matches("06|08|10|12"))), ] %>%
+## 2014--2022: last five elections, twelve issues
+indices <- crosswalk %>%
+  select(-matches("06|08|10|12"), -questions) %>%
+  ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
+  complete.cases()
+crosswalk_old <- crosswalk
+
+crosswalk <- crosswalk %>%
+  ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
+  .[indices, ] %>%
   select(-matches("06|08|10|12"))
-## (1) Repeal ACA,
-## (2) Ban assault rifles,
-## (3) Obtain concealed-carry permit,
-## (4) Unconditionally allow abortion,
-## (5) Coverage of abortion in insurance plan,
-## (6) Expenditure of funds for abortion
+crosswalk
+crosswalk %>%
+  filter(!(category %in% c("Demographics", "Politics", "Participation")))
 
 # Export all into a single list ================================================
 ces_data <- ces_list %>%
@@ -68,17 +63,26 @@ ces_succinct <- ces_data %>%
         ideo7 := crosswalk %>%
           filter(variable == "7-point Ideology") %>%
           .[[.y]],
-        health_repeal_aca := crosswalk %>%
-          filter(variable == "Repeal Affordable Care Act") %>%
+        political_interest = crosswalk %>%
+          filter(variable == "Political interest") %>%
           .[[.y]],
-        gun_ban_assault_rifles = crosswalk %>%
+        health_repeal_aca := crosswalk %>%
+          filter(variable == "Repeal entire Affordable Care Act") %>%
+          .[[.y]],
+        gun_ban_rifles = crosswalk %>%
           filter(variable == "Ban assault rifles") %>%
           .[[.y]],
-        gun_concealed_carry_permit = crosswalk %>%
+        gun_concealed_carry = crosswalk %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
           filter(variable == "Uncondtionally allow abortion") %>%
+          .[[.y]],
+        abortion_emergency = crosswalk %>%
+          filter(variable == "Only in emergency situation") %>%
+          .[[.y]],
+        abortion_20weeks = crosswalk %>%
+          filter(variable == "Prohibit all after 20w") %>%
           .[[.y]],
         abortion_insurance = crosswalk %>%
           filter(variable == "Coverage of abortion in insurance plan") %>%
@@ -86,21 +90,163 @@ ces_succinct <- ces_data %>%
         abortion_expenditure = crosswalk %>%
           filter(variable == "Expenditure of funds for abortion") %>%
           .[[.y]],
-        turnout = crosswalk %>%
-          filter(variable == "Turnout") %>%
+        environment_emissions = crosswalk %>%
+          filter(variable == "Regulate carbon dioxide emissions") %>%
           .[[.y]],
-        political_interest = crosswalk %>%
-          filter(variable == "Political interest") %>%
+        environment_renewable = crosswalk %>%
+          filter(variable == "Renewable fuels") %>%
+          .[[.y]],
+        environment_clean = crosswalk %>%
+          filter(variable == "Clean Air act & Clean Water Act") %>%
+          .[[.y]],
+        environment_efficiency = crosswalk %>%
+          filter(variable == "Average fuel efficiency for cars") %>%
+          .[[.y]],
+        participation_turnout = crosswalk %>%
+          filter(variable == "General election turnout") %>%
+          .[[.y]],
+        participation_turnout_past = crosswalk %>%
+          filter(variable == "Past turnout") %>%
+          .[[.y]],
+        participation_meetings = crosswalk %>%
+          filter(variable == "Attend local political meetings") %>%
+          .[[.y]],
+        participation_sign = crosswalk %>%
+          filter(variable == "Put up a political sign") %>%
+          .[[.y]],
+        participation_campaign = crosswalk %>%
+          filter(variable == "Work for a candidate or campaign") %>%
+          .[[.y]],
+        participation_donate = crosswalk %>%
+          filter(variable == "Money donate") %>%
           .[[.y]]
-      )
+      ) %>%
+      ## Let's not use this
+      select(-participation_turnout_past)
   )
 save(ces_succinct, file = here("data", "tidy", "ces_succinct.Rda"))
 
 ## All renamed?
-ces_succinct %>% imap(~ tibble(!!.y := names(.x))) %>% bind_cols() %>% View()
+ces_succinct %>%
+  imap(~ tibble(!!.y := names(.x))) %>%
+  bind_cols() %>%
+  View()
 
 # Unify the variable coding ====================================================
-## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a? 
+## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
+<<<<<<< HEAD
 
+=======
+load(here("data", "tidy", "ces_succinct.Rda"))
+
+## Try this for all years to detect immediately weird cases
+## Most issues are consistently 1 = Yes/Support, 2 = No/Oppose
+ces_succinct$yr2014 %>%
+  select(
+    -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
+  ) %>%
+  map(~ table(.x))
+
+ces_final <- ces_succinct %>%
+  map(
+    ~ .x %>%
+      mutate(
+        ## Participation -------------------------------------------------------
+        ## Fortunately, turnout variable never changed; convert to binary
+        participation_turnout = if_else(participation_turnout == 5, 1, 0),
+        participation_turnout = factor(
+          participation_turnout,
+          levels = c(1, 0),
+          labels = c("Voted", "Not Voted")
+        ),
+        across(
+          matches("^participation_") & !matches("turnout"),
+          ~ factor(
+            .x,
+            levels = c(1, 2),
+            labels = c("Participated", "Not")
+          )
+        ),
+        ## Issues --------------------------------------------------------------
+        across(
+          matches(
+            paste0(
+              "abortion|affirmative|environment|marriage|gun|health|",
+              "immigration|military|gun|police|tax|trade"
+            )
+          ),
+          ~ factor(
+            .x,
+            levels = c(1, 2),
+            labels = c("Support", "Oppose")
+          )
+        ),
+        ## Demographics --------------------------------------------------------
+        gender = factor(
+          gender,
+          levels = c(1, 2, 3, 4),
+          labels = c("Man", "Woman", "Other", "Other")
+        ),
+        ## birth year
+        educ = factor(
+          educ,
+          levels = unname(attributes(ces_succinct$yr2014$educ)$labels),
+          labels = names(attributes(ces_succinct$yr2014$educ)$labels)
+        ),
+        race = case_when(
+          race == 1 ~ "White",
+          race == 2 ~ "Black",
+          race == 3 ~ "Hispanic/Latino",
+          race == 4 ~ "Asian",
+          race > 4 ~ "Other"
+        ),
+        race = factor(
+          race, 
+          levels = c("White", "Black", "Hispanic/Latino", "Asian", "Other")
+        ),
+        income = factor(
+          income,
+          levels = unname(attributes(ces_succinct$yr2014$income)$labels),
+          labels = names(attributes(ces_succinct$yr2014$income)$labels)
+        ),
+        religion = case_when(
+          religion == 1 ~ "Protestant",
+          religion == 2 ~ "Catholic",
+          religion == 5 ~ "Jewish",
+          TRUE ~ "Other"
+        ),
+        religion = factor(
+          religion,
+          levels = c("Protestant", "Catholic", "Jewish", "Other")
+        ),
+        pid7 = factor(
+          pid7,
+          levels = unname(attributes(ces_succinct$yr2014$pid7)$labels),
+          labels = names(attributes(ces_succinct$yr2014$pid7)$labels)
+        ),
+        ideo7 = factor(
+          ideo7,
+          levels = unname(attributes(ces_succinct$yr2014$ideo7)$labels),
+          labels = names(attributes(ces_succinct$yr2014$ideo7)$labels)
+        ),
+        newsint = factor(
+          newsint,
+          levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
+          labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
+        )
+      )
+  ) %>%
+  ## Drop unused factor levels
+  map(droplevels)
+
+save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
+
+## Sanity check
+ces_final$yr2014 %>%
+  select(
+    -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
+  ) %>%
+  map(~ table(.x))
+>>>>>>> 1d5f092ac9ea6661020f717843cc85b6bc72134a
 
