@@ -76,7 +76,7 @@ ces_succinct <- ces_data %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
-          filter(variable == "Uncondtionally allow abortion") %>%
+          filter(variable == "Unconditionally allow abortion") %>%
           .[[.y]],
         abortion_emergency = crosswalk %>%
           filter(variable == "Only in emergency situation") %>%
@@ -135,9 +135,6 @@ ces_succinct %>%
 # Unify the variable coding ====================================================
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
-<<<<<<< HEAD
-
-=======
 load(here("data", "tidy", "ces_succinct.Rda"))
 
 ## Try this for all years to detect immediately weird cases
@@ -234,12 +231,20 @@ ces_final <- ces_succinct %>%
           newsint,
           levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
           labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
+        ),
+        pid2 = case_when(
+          grepl("Democrat", pid7) ~ "Democrat",
+          grepl("Republican", pid7) ~ "Republican",
+          TRUE ~ NA
+        ),
+        symbolic = case_when(
+          grepl("Liberal", ideo7) ~ "Liberal",
+          grepl("Conservative", ideo7) ~ "Conservative"
         )
       )
   ) %>%
   ## Drop unused factor levels
   map(droplevels)
-
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 ## Sanity check
@@ -248,5 +253,3 @@ ces_final$yr2014 %>%
     -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
   ) %>%
   map(~ table(.x))
->>>>>>> 1d5f092ac9ea6661020f717843cc85b6bc72134a
-
