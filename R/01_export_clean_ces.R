@@ -102,3 +102,5 @@ ces_succinct %>% imap(~ tibble(!!.y := names(.x))) %>% bind_cols() %>% View()
 # Unify the variable coding ====================================================
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a? 
 ## Otherwise, recode so that it's unified
+
+
