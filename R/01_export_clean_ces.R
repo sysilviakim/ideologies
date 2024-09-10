@@ -124,7 +124,6 @@ ces_succinct <- ces_data %>%
       ## Let's not use this
       select(-participation_turnout_past)
   )
-save(ces_succinct, file = here("data", "tidy", "ces_succinct.Rda"))
 
 ## All renamed?
 ces_succinct %>%
@@ -135,7 +134,6 @@ ces_succinct %>%
 # Unify the variable coding ====================================================
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
-load(here("data", "tidy", "ces_succinct.Rda"))
 
 ## Try this for all years to detect immediately weird cases
 ## Most issues are consistently 1 = Yes/Support, 2 = No/Oppose
@@ -145,7 +143,7 @@ ces_succinct$yr2014 %>%
   ) %>%
   map(~ table(.x))
 
-ces_final <- ces_succinct %>%
+ces_succinct <- ces_succinct %>%
   map(
     ~ .x %>%
       mutate(
@@ -245,11 +243,12 @@ ces_final <- ces_succinct %>%
   ) %>%
   ## Drop unused factor levels
   map(droplevels)
-save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 ## Sanity check
-ces_final$yr2014 %>%
+ces_succinct$yr2014 %>%
   select(
     -gender, -birthyr, -educ, -race, -state, -income, -religion, -pid7, -ideo7
   ) %>%
   map(~ table(.x))
+
+save(ces_succinct, file = here("data", "tidy", "ces_succinct.Rda"))
