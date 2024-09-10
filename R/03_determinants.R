@@ -43,7 +43,8 @@ temp <- ces_final %>%
 ces_final %>%
   map(~ t.test(.x$incongruity ~ .x$pid2))
 
-# What determines incongruity? =================================================
+# Does incongruity affect participation? =======================================
+## (1) Turnout -----------------------------------------------------------------
 ## Mixed results on the interaction term; mostly non-significant except for 2020
 ## Incongruity itself matters, but not in 2016?
 ces_final %>%
@@ -57,3 +58,19 @@ ces_final %>%
       )
     )
   )
+
+## (2) Donation ----------------------------------------------------------------
+## Mixed results
+ces_final %>%
+  map(
+    ~ summary(
+      lm(
+        as.numeric(participation_donate) ~ incongruity * pid2 + 
+          pid_strength + newsint + gender + birthyr + educ + race + 
+          state + income + religion,
+        data = .x
+      )
+    )
+  )
+
+## (3) Potentially others
