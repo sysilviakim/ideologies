@@ -120,31 +120,4 @@ ces_final <- ces_final %>%
         incongruity = if_else(symbolic != operational, 1, 0)
       )
   )
-
-## Descriptives? Roughly 16-20%
-ces_final %>%
-  map(~ round(prop.table(table(.x$incongruity)), digits = 2))
-
-ces_final %>%
-  map(~ round(prop.table(table(.x$incongruity, .x$pid2)), digits = 2))
-
-## Conditional probability statements?
-temp <- ces_final %>%
-  map(~ pretty_condprob(.x, "incongruity", 1, "pid2", "Democrat"))
-
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 12.5%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 13%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 9%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 7.3%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 8.5%
-
-temp <- ces_final %>%
-  map(~ pretty_condprob(.x, "incongruity", 1, "pid2", "Republican"))
-
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 14.2%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 15%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 15.9%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 16.2%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 16.3%
-
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
