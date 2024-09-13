@@ -135,6 +135,11 @@ ces_succinct %>%
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
 
+ces_data$yr2018$CC18_415b <-case_when(
+  ces_data$yr2018$CC18_415b == 1 ~ 2,
+  ces_data$yr2018$CC18_415b == 2 ~ 1
+)
+
 ## Try this for all years to detect immediately weird cases
 ## Most issues are consistently 1 = Yes/Support, 2 = No/Oppose
 ces_succinct$yr2014 %>%
