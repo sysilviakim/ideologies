@@ -26,7 +26,7 @@ crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
 
 ## 2014--2022: last five elections, twelve issues
 indices <- crosswalk %>%
-  select(-matches("06|08|10|12"), -questions) %>%
+  select(-matches("06|08|10|12"), -questions, -merge) %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
   complete.cases()
 crosswalk_old <- crosswalk
@@ -34,7 +34,9 @@ crosswalk_old <- crosswalk
 crosswalk <- crosswalk %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
   .[indices, ] %>%
-  select(-matches("06|08|10|12"))
+  select(-matches("06|08|10|12")) %>%
+  ## Don't use these variables
+  filter(!(!is.na(merge) & merge == "x"))
 crosswalk
 crosswalk %>%
   filter(!(category %in% c("Demographics", "Politics", "Participation")))
