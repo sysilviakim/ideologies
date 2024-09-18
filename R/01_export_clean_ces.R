@@ -59,6 +59,18 @@ ces_succinct <- ces_data %>%
         state := crosswalk %>% filter(variable == "State") %>% .[[.y]],
         income := crosswalk %>% filter(variable == "Income") %>% .[[.y]],
         religion := crosswalk %>% filter(variable == "Religion") %>% .[[.y]],
+        media_tv := crosswalk %>%
+          filter(variable == "Watched TV news") %>%
+          .[[.y]],
+        media_newspaper := crosswalk %>%
+          filter(variable == "Read a newspaper") %>%
+          .[[.y]],
+        media_radio := crosswalk %>%
+          filter(variable == "Listened to radio news") %>%
+          .[[.y]],
+        media_none := crosswalk %>%
+          filter(variable == "None of these") %>%
+          .[[.y]],
         pid7 := crosswalk %>%
           filter(variable == "7-point Party ID") %>%
           .[[.y]],
@@ -137,9 +149,19 @@ ces_succinct %>%
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
 
-ces_data$yr2018$CC18_415b <-case_when(
-  ces_data$yr2018$CC18_415b == 1 ~ 2,
-  ces_data$yr2018$CC18_415b == 2 ~ 1
+## Raise the average fuel efficiency for all cars and trucks in the US
+## 2018 version: Lower the required fuel efficiency 
+## for the average automobile from 35 mpg to 25 mpg
+ces_succinct$yr2018 <- ces_succinct$yr2018 %>%
+  mutate(
+    ## CC18_415b
+    environment_efficiency = 
+      if_else(environment_efficiency == 1, 2, 1)
+  )
+
+assert_that(
+  sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) == 
+    sum(ces_data$yr2018$CC18_415b == 2, na.rm = TRUE)
 )
 
 ## Try this for all years to detect immediately weird cases
@@ -204,7 +226,7 @@ ces_succinct <- ces_succinct %>%
           race > 4 ~ "Other"
         ),
         race = factor(
-          race, 
+          race,
           levels = c("White", "Black", "Hispanic/Latino", "Asian", "Other")
         ),
         income = factor(
