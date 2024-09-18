@@ -259,6 +259,27 @@ ces_succinct <- ces_succinct %>%
           levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
           labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
         ),
+        media_tv = factor(
+          media_tv,
+          levels = c(1, 2, 8, 9),
+          labels = c("Watched TV", "Not", "Skipped", "Skipped")
+        ),
+        media_newspaper = factor(
+          media_newspaper,
+          levels = c(1, 2, 8, 9),
+          labels = c("Read Newspaper", "Not", "Skipped", "Skipped")
+        ),
+        media_radio = factor(
+          media_radio,
+          levels = c(1, 2, 8, 9),
+          labels = c("Listened to Radio", "Not", "Skipped", "Skipped")
+        ),
+        media_none = factor(
+          media_none,
+          levels = c(1, 2, 8, 9),
+          labels = 
+            c("No Media Exposure", "Some Media Exposure", "Skipped", "Skipped")
+        ),
         pid2 = case_when(
           grepl("Democrat", pid7) ~ "Democrat",
           grepl("Republican", pid7) ~ "Republican",
