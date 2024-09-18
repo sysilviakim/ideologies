@@ -28,14 +28,6 @@ ces_final <- ces_succinct %>%
         abortion_unconditional = if_else(
           abortion_unconditional == "Support", "Dem", "Rep"
         ),
-        ## Only in emergency situation ---> check?
-        abortion_emergency = if_else(
-          abortion_emergency == "Support", "Rep", "Dem"
-        ),
-        ## Prohibit all after 20w ---> check?
-        abortion_20weeks = if_else(
-          abortion_20weeks == "Support", "Rep", "Dem"
-        ),
         ## Allow employers to decline coverage of abortions in insurance
         abortion_insurance = if_else(
           abortion_insurance == "Support", "Rep", "Dem"
