@@ -19,27 +19,26 @@ temp <- ces_final %>%
   map(~ pretty_condprob(.x, "incongruity", 1, "pid2", "Democrat"))
 
 ## Note that these percentages take NA into account!
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 12.5%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 13%
+# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 12.4%
+# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 12.8%
 # Cond. on pid2 == Democrat, Pr(incongruity == 1) is 9%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 7.3%
-# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 8.5%
+# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 7.1%
+# Cond. on pid2 == Democrat, Pr(incongruity == 1) is 8.2%
 
 temp <- ces_final %>%
   map(~ pretty_condprob(.x, "incongruity", 1, "pid2", "Republican"))
 
 ## Note that these percentages take NA into account!
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 14.2%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 15%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 15.9%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 16.2%
-# Cond. on pid2 == Republican, Pr(incongruity == 1) is 16.3%
+# Cond. on pid2 == Republican, Pr(incongruity == 1) is 15.3%
+# Cond. on pid2 == Republican, Pr(incongruity == 1) is 16%
+# Cond. on pid2 == Republican, Pr(incongruity == 1) is 18.2%
+# Cond. on pid2 == Republican, Pr(incongruity == 1) is 17%
+# Cond. on pid2 == Republican, Pr(incongruity == 1) is 17.4%
 
 ## Are they statistically different? -------------------------------------------
-## Democrats were higher in 2014 (p = 0.0318)
-## Almost comparable in 2016 (p = 0.0763)
-## Republicans were higher in 2018, 2020, and 2022 (p < 2.2e-16)
-## Dynamics change?
+## No evidence to reject the null in 2014: p-value = 0.2478
+## In all other years, Republicans are more likely to be incongruent via
+## a simple t-test (when other variables are accounted for, 2014 also)
 ces_final %>%
   map(~ t.test(.x$incongruity ~ .x$pid2))
 
@@ -48,9 +47,9 @@ ces_final %>%
   map(
     ~ summary(
       lm(
-        incongruity ~ pid2 + pid_strength + 
-          newsint + gender + birthyr + educ + race + 
-          state + income + religion,
+        incongruity ~ pid2 +
+          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          media_tv + media_newspaper + state + income,
         data = .x
       )
     )
@@ -59,14 +58,14 @@ ces_final %>%
 # Does incongruity affect participation? =======================================
 ## (1) Turnout -----------------------------------------------------------------
 ## Mixed results on the interaction term; mostly non-significant except for 2020
-## Incongruity itself matters, but not in 2016?
+## Incongruity itself matters in all years
 ces_final %>%
   map(
     ~ summary(
       lm(
-        as.numeric(participation_turnout) ~ incongruity * pid2 + 
-          pid_strength + newsint + gender + birthyr + educ + race + 
-          state + income + religion,
+        as.numeric(participation_turnout) ~ incongruity * pid2 +
+          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          media_tv + media_newspaper + state + income,
         data = .x
       )
     )
@@ -78,9 +77,9 @@ ces_final %>%
   map(
     ~ summary(
       lm(
-        as.numeric(participation_donate) ~ incongruity * pid2 + 
-          pid_strength + newsint + gender + birthyr + educ + race + 
-          state + income + religion,
+        as.numeric(participation_donate) ~ incongruity * pid2 +
+          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          media_tv + media_newspaper + state + income,
         data = .x
       )
     )
