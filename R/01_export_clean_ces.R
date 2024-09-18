@@ -213,11 +213,7 @@ ces_succinct <- ces_succinct %>%
           labels = c("Man", "Woman", "Other", "Other")
         ),
         ## birth year
-        educ = factor(
-          educ,
-          levels = unname(attributes(ces_succinct$yr2014$educ)$labels),
-          labels = names(attributes(ces_succinct$yr2014$educ)$labels)
-        ),
+        educ = as_factor(educ),
         race = case_when(
           race == 1 ~ "White",
           race == 2 ~ "Black",
@@ -229,11 +225,7 @@ ces_succinct <- ces_succinct %>%
           race,
           levels = c("White", "Black", "Hispanic/Latino", "Asian", "Other")
         ),
-        income = factor(
-          income,
-          levels = unname(attributes(ces_succinct$yr2014$income)$labels),
-          labels = names(attributes(ces_succinct$yr2014$income)$labels)
-        ),
+        income = as_factor(income),
         religion = case_when(
           religion == 1 ~ "Protestant",
           religion == 2 ~ "Catholic",
@@ -244,21 +236,9 @@ ces_succinct <- ces_succinct %>%
           religion,
           levels = c("Protestant", "Catholic", "Jewish", "Other")
         ),
-        pid7 = factor(
-          pid7,
-          levels = unname(attributes(ces_succinct$yr2014$pid7)$labels),
-          labels = names(attributes(ces_succinct$yr2014$pid7)$labels)
-        ),
-        ideo7 = factor(
-          ideo7,
-          levels = unname(attributes(ces_succinct$yr2014$ideo7)$labels),
-          labels = names(attributes(ces_succinct$yr2014$ideo7)$labels)
-        ),
-        newsint = factor(
-          newsint,
-          levels = unname(attributes(ces_succinct$yr2014$newsint)$labels),
-          labels = names(attributes(ces_succinct$yr2014$newsint)$labels)
-        ),
+        pid7 = as_factor(pid7),
+        ideo7 = as_factor(ideo7),
+        newsint = as_factor(newsint),
         media_tv = factor(
           media_tv,
           levels = c(1, 2, 8, 9),
@@ -297,7 +277,9 @@ ces_succinct <- ces_succinct %>%
         pid_strength = factor(
           pid_strength,
           levels = c("Strong", "Not very strong", "Lean")
-        )
+        ),
+        ## Directly using haven::labelled
+        state = as_factor(state)
       )
   ) %>%
   ## Drop unused factor levels
