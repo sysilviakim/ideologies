@@ -43,17 +43,61 @@ ces_final %>%
   map(~ t.test(.x$incongruity ~ .x$pid2))
 
 # What determines incongruity? =================================================
-ces_final %>%
+lm_incongruity <- ces_final %>%
   map(
-    ~ summary(
-      lm(
+    ~ lm(
         incongruity ~ pid2 +
-          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          pid_strength + newsint + gender + age + race + educ + religion +
           media_tv + media_newspaper + state + income,
-        data = .x
+        data = .x %>%
+          ## 437 entries from 2022
+          filter(gender != "Other")
       )
+  )
+lm_incongruity %>% map(summary)
+lm_incongruity <- lm_incongruity %>%
+  imap(
+    ~ {
+      names(.x$coefficients) <-
+        tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      return(.x)
+    }
+  ) %>%
+  imap(
+    ~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
     )
   )
+
+
+stargazer(
+  lm_incongruity %>% map("model"),
+  type = "text",
+  column.labels = c("2014", "2016", "2018", "2020", "2022"),
+  dep.var.caption = "Incongruity",
+  ## skip dep.var.labels
+  dep.var.labels.include = FALSE,
+  omit = "^state",
+  ## res. std. error and f-stat omit
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE
+)
+
+## Report models in list but skip all variables that start with "state"
+stargazer(
+  lm_incongruity,
+  type = "text",
+  title = "Determinants of Incongruity",
+  column.labels = c("2014", "2016", "2018", "2020", "2022"),
+  omit = "^state",
+  dep.var.caption = "Incongruity",
+  dep.var.labels.include = FALSE,
+  dep.var.labels = "Incongruity",
+  model.numbers = FALSE
+)
 
 # Does incongruity affect participation? =======================================
 ## (1) Turnout -----------------------------------------------------------------
@@ -64,7 +108,7 @@ ces_final %>%
     ~ summary(
       lm(
         as.numeric(participation_turnout) ~ incongruity * pid2 +
-          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          pid_strength + newsint + gender + age + race + educ + religion +
           media_tv + media_newspaper + state + income,
         data = .x
       )
@@ -78,7 +122,7 @@ ces_final %>%
     ~ summary(
       lm(
         as.numeric(participation_donate) ~ incongruity * pid2 +
-          pid_strength + newsint + gender + birthyr + educ + race + religion +
+          pid_strength + newsint + gender + age + race + educ + religion +
           media_tv + media_newspaper + state + income,
         data = .x
       )
