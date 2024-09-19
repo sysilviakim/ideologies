@@ -173,7 +173,7 @@ ces_succinct$yr2014 %>%
   map(~ table(.x))
 
 ces_succinct <- ces_succinct %>%
-  map(
+  imap(
     ~ .x %>%
       mutate(
         ## Participation -------------------------------------------------------
@@ -212,7 +212,7 @@ ces_succinct <- ces_succinct %>%
           levels = c(1, 2, 3, 4),
           labels = c("Man", "Woman", "Other", "Other")
         ),
-        ## birth year
+        age = as.numeric(gsub("yr", "", .y)) - birthyr,
         educ = as_factor(educ),
         race = case_when(
           race == 1 ~ "White",
