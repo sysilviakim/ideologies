@@ -8,8 +8,8 @@ library(forcats)
 
 ## Others
 library(janitor)
-library(gmodels)
-library(patchwork)
+library(lmtest)
+library(sandwich)
 library(scales)
 library(stargazer)
 library(here)
@@ -38,4 +38,32 @@ pretty_condprob <- function(df, A_var, A_val, B_var, B_val,
       )
     )
   }
+}
+
+## Coefficient renaming
+rename_lmterm <- function(x) {
+  x %>%
+    mutate(
+      term = case_when(
+        term == "pid2Republican" ~ "Republican",
+        term == "pid_strengthNot very strong" ~ "Not very strong partisan",
+        term == "pid_strengthLean" ~ "Leaning partisan",
+        term == "newsintSome of the time" ~ "News interest: some of the time",
+        term == "newsintOnly now and then" ~ "News interest: only now and then",
+        term == "newsintHardly at all" ~ "News interest: hardly at all",
+        term == "newsintDon't know" ~ "News interest: don't know",
+        term == "genderWoman" ~ "Woman",
+        term == "age" ~ "Age",
+        term == "religionOther" ~ "Other religion",
+        term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
+        term == "media_newspaperNot" ~
+          "Did not read newspaper in the past 24 hours",
+        ## grepl("^state", term) ~ gsub("state", "", term),
+        grepl("^educ", term) ~ gsub("educ", "", term),
+        grepl("^income", term) ~ gsub("income", "Income: ", term),
+        grepl("^race", term) ~ gsub("race", "", term),
+        grepl("^religion", term) ~ gsub("religion", "", term),
+        TRUE ~ gsub("$", "\\$", term)
+      )
+    )
 }
