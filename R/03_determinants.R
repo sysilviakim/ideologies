@@ -49,9 +49,9 @@ lm_incongruity <- ces_final %>%
         incongruity ~ pid2 +
           pid_strength + newsint + gender + age + race + educ + religion +
           media_tv + media_newspaper + state + income,
-        data = .x %>%
+        data = .x ## %>%
           ## 437 entries from 2022
-          filter(gender != "Other")
+          ## filter(gender != "Other")
       )
   )
 lm_incongruity %>% map(summary)
@@ -72,31 +72,19 @@ lm_incongruity <- lm_incongruity %>%
     )
   )
 
-
 stargazer(
   lm_incongruity %>% map("model"),
-  type = "text",
   column.labels = c("2014", "2016", "2018", "2020", "2022"),
   dep.var.caption = "Incongruity",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
-  omit = "^state",
+  omit = c("^state", "Constant"),
+  digits = 3,
+  float = FALSE,
   ## res. std. error and f-stat omit
   omit.stat = c("ser", "f"),
-  model.numbers = FALSE
-)
-
-## Report models in list but skip all variables that start with "state"
-stargazer(
-  lm_incongruity,
-  type = "text",
-  title = "Determinants of Incongruity",
-  column.labels = c("2014", "2016", "2018", "2020", "2022"),
-  omit = "^state",
-  dep.var.caption = "Incongruity",
-  dep.var.labels.include = FALSE,
-  dep.var.labels = "Incongruity",
-  model.numbers = FALSE
+  model.numbers = FALSE,
+  out = here("tab", "lm_incongruity.tex")
 )
 
 # Does incongruity affect participation? =======================================
