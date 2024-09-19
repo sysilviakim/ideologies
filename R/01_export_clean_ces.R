@@ -226,6 +226,23 @@ ces_succinct <- ces_succinct %>%
           levels = c("White", "Black", "Hispanic/Latino", "Asian", "Other")
         ),
         income = as_factor(income),
+        ## Precision issue in income variable over the years
+        income = case_when(
+          grepl("10,000|20,000|30,000|40,000", income) ~ "Less than 50k",
+          grepl("50,000|60,000|70,000|80,000|90,000", income) ~ 
+            "50k to 100k",
+          grepl("100,000|120,000", income) ~ "100k to 150k",
+          grepl("150,000|200,000|250,000|350,000|500,000", income) ~
+            "150k or more",
+          TRUE ~ income
+        ),
+        income = factor(
+          income,
+          levels = c(
+            "Less than 50k", "50k to 100k", "100k to 150k", "150k or more",
+            "Prefer not to say"
+          )
+        ),
         religion = case_when(
           religion == 1 ~ "Protestant",
           religion == 2 ~ "Catholic",

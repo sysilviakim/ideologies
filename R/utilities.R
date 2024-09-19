@@ -53,6 +53,8 @@ rename_lmterm <- function(x) {
         term == "newsintHardly at all" ~ "News interest: hardly at all",
         term == "newsintDon't know" ~ "News interest: don't know",
         term == "genderWoman" ~ "Woman",
+        term == "genderOther" ~ "Other gender",
+        term == "raceOther" ~ "Other race",
         term == "age" ~ "Age",
         term == "religionOther" ~ "Other religion",
         term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
@@ -61,9 +63,10 @@ rename_lmterm <- function(x) {
         ## grepl("^state", term) ~ gsub("state", "", term),
         grepl("^educ", term) ~ gsub("educ", "", term),
         grepl("^income", term) ~ gsub("income", "Income: ", term),
+        ## gsub("\\$", "\\\\\\$", term)?
         grepl("^race", term) ~ gsub("race", "", term),
         grepl("^religion", term) ~ gsub("religion", "", term),
-        TRUE ~ gsub("$", "\\$", term)
+        TRUE ~ term
       )
     )
 }
