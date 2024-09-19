@@ -83,7 +83,10 @@ stargazer(
   float = FALSE,
   ## res. std. error and f-stat omit
   omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
+  model.numbers = FALSE, 
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
   out = here("tab", "lm_incongruity.tex")
 )
 
