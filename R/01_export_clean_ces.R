@@ -24,12 +24,42 @@ ces_list <- list(
 ## 2006--2022: none remains on issues
 crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
 
+## Some issues to be merged before using complete.cases()
+crosswalk_old <- crosswalk
+crosswalk <- bind_rows(
+  crosswalk %>% filter(is.na(merge)),
+  crosswalk %>%
+    filter(!is.na(merge)) %>%
+    filter(merge != "x") %>%
+    ## If "merge" column contains a, b, c, or d, merge the rows
+    group_by(merge, category) %>%
+    ## Important: if two rows with the same merge value, 
+    ## prioritize the first row
+    summarise(
+      across(
+        -c(variable, questions),
+        ## If first row is not empty, keep only the first row's value
+        ## If first row is empty, keep the second row's value
+        ~ if_else(.x[1] == "NANA" | .x[1] == "NA" | is.na(.x[1]), .x[2], .x[1])
+      )
+    ) %>%
+    ## Hardcode variable summary
+    mutate(
+      ## Must put these decisions into words in the Appendix
+      variable = case_when(
+        yr2022 == "CC22_331b" ~ "Increase border patrols",
+        yr2022 == "CC22_331a" ~ "Grant legal status to illegal immigrants",
+        yr2022 == "CC22_332f" ~ "Unconditionally ban abortion",
+        yr2022 == "CC22_330a" ~ "Prohibit publishing gun owners' ID"
+      )
+    )
+)
+
 ## 2014--2022: last five elections, twelve issues
 indices <- crosswalk %>%
   select(-matches("06|08|10|12"), -questions, -merge) %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
   complete.cases()
-crosswalk_old <- crosswalk
 
 crosswalk <- crosswalk %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
@@ -37,6 +67,7 @@ crosswalk <- crosswalk %>%
   select(-matches("06|08|10|12")) %>%
   ## Don't use these variables
   filter(!(!is.na(merge) & merge == "x"))
+
 crosswalk
 crosswalk %>%
   filter(!(category %in% c("Demographics", "Politics", "Participation")))
@@ -88,6 +119,15 @@ ces_succinct <- ces_data %>%
           .[[.y]],
         gun_concealed_carry = crosswalk %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
+          .[[.y]],
+        gun_background_check = crosswalk %>%
+          filter(variable == "Prohibit publishing gun owners' ID") %>%
+          .[[.y]],
+        immigration_patrol = crosswalk %>%
+          filter(variable == "Increase border patrols") %>%
+          .[[.y]],
+        immigration_legal = crosswalk %>%
+          filter(variable == "Grant legal status to illegal immigrants") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
           filter(variable == "Unconditionally allow abortion") %>%
@@ -149,18 +189,25 @@ ces_succinct %>%
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
 
-## Raise the average fuel efficiency for all cars and trucks in the US
-## 2018 version: Lower the required fuel efficiency 
-## for the average automobile from 35 mpg to 25 mpg
 ces_succinct$yr2018 <- ces_succinct$yr2018 %>%
   mutate(
     ## CC18_415b
-    environment_efficiency = 
-      if_else(environment_efficiency == 1, 2, 1)
+    ## Raise the average fuel efficiency for all cars and trucks in the US
+    ## 2018 version: Lower the required fuel efficiency
+    ## for the average automobile from 35 mpg to 25 mpg
+    environment_efficiency =
+      if_else(environment_efficiency == 1, 2, 1),
+    ## CC18_320a
+    ## Prohibit state and local governments from publishing the 
+    ## names and addresses of all gun owners
+    ## 2018 version: Background checks for all sales, 
+    ## including at gun shows and over the Internet
+    gun_background_check =
+      if_else(gun_background_check == 1, 2, 1)
   )
 
 assert_that(
-  sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) == 
+  sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) ==
     sum(ces_data$yr2018$CC18_415b == 2, na.rm = TRUE)
 )
 
@@ -229,7 +276,7 @@ ces_succinct <- ces_succinct %>%
         ## Precision issue in income variable over the years
         income = case_when(
           grepl("10,000|20,000|30,000|40,000", income) ~ "Less than 50k",
-          grepl("50,000|60,000|70,000|80,000|90,000", income) ~ 
+          grepl("50,000|60,000|70,000|80,000|90,000", income) ~
             "50k to 100k",
           grepl("100,000|120,000", income) ~ "100k to 150k",
           grepl("150,000|200,000|250,000|350,000|500,000", income) ~
@@ -274,13 +321,17 @@ ces_succinct <- ces_succinct %>%
         media_none = factor(
           media_none,
           levels = c(1, 2, 8, 9),
-          labels = 
+          labels =
             c("No Media Exposure", "Some Media Exposure", "Skipped", "Skipped")
         ),
         pid2 = case_when(
           grepl("Democrat", pid7) ~ "Democrat",
           grepl("Republican", pid7) ~ "Republican",
-          TRUE ~ NA
+          TRUE ~ "Independent"
+        ),
+        pid2 = factor(
+          pid2,
+          levels = c("Independent", "Democrat", "Republican")
         ),
         symbolic = case_when(
           grepl("Liberal", ideo7) ~ "Liberal",

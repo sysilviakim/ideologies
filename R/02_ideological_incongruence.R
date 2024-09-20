@@ -24,6 +24,18 @@ ces_final <- ces_succinct %>%
         gun_concealed_carry = if_else(
           gun_concealed_carry == "Support", "Rep", "Dem"
         ),
+        ## Prohibit publishing IDs
+        gun_background_check = if_else(
+          gun_concealed_carry == "Support", "Rep", "Dem"
+        ),
+        ## Increase border patrol
+        immigration_patrol = if_else(
+          immigration_patrol == "Support", "Rep", "Dem"
+        ),
+        ## Grant legal status to illegal immigrants or their children
+        immigration_legal = if_else(
+          immigration_legal == "Support", "Dem", "Rep"
+        ),
         ## Unconditionally allow abortion
         abortion_unconditional = if_else(
           abortion_unconditional == "Support", "Dem", "Rep"
@@ -72,10 +84,14 @@ ces_final <- ces_final %>%
   map(
     ~ .x %>%
       mutate(
-        ## Only one variable
-        health = rowMeans(select(., matches("^health_")), na.rm = TRUE),
-        gun = rowMeans(select(., matches("^gun_")), na.rm = TRUE),
-        abortion = rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
+        health =
+          rowMeans(select(., matches("^health_")), na.rm = TRUE),
+        gun =
+          rowMeans(select(., matches("^gun_")), na.rm = TRUE),
+        immigration =
+          rowMeans(select(., matches("^immigration_")), na.rm = TRUE),
+        abortion =
+          rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
         environment =
           rowMeans(select(., matches("^environment_")), na.rm = TRUE),
       ) %>%
@@ -101,11 +117,11 @@ ces_final <- ces_final %>%
       mutate(
         operational = case_when(
           rowMeans(
-            select(., matches("^health$|^gun$|^abortion$|^environment$")),
+            select(., matches("^health$|^gun$|^immi$|^abortion$|^envir$")),
             na.rm = TRUE
           ) >= 0.5 ~ "Liberal",
           rowMeans(
-            select(., matches("^health$|^gun$|^abortion$|^environment$")),
+            select(., matches("^health$|^gun$|^immi$|^abortion$|^envir$")),
             na.rm = TRUE
           ) < 0.5 ~ "Conservative"
         ),
