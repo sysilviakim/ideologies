@@ -326,12 +326,16 @@ ces_succinct <- ces_succinct %>%
         ),
         pid2 = case_when(
           grepl("Democrat", pid7) ~ "Democrat",
+          grepl("Republican", pid7) ~ "Republican"
+        ),
+        pid3 = case_when(
+          grepl("Democrat", pid7) ~ "Democrat",
           grepl("Republican", pid7) ~ "Republican",
           TRUE ~ "Independent"
         ),
-        pid2 = factor(
-          pid2,
-          levels = c("Independent", "Democrat", "Republican")
+        pid3 = factor(
+          pid3,
+          levels = c("Democrat", "Independent", "Republican")
         ),
         symbolic = case_when(
           grepl("Liberal", ideo7) ~ "Liberal",
@@ -340,11 +344,12 @@ ces_succinct <- ces_succinct %>%
         pid_strength = case_when(
           grepl("Strong", pid7) ~ "Strong",
           grepl("Not very strong", pid7) ~ "Not very strong",
-          grepl("Lean", pid7) ~ "Lean"
+          grepl("Lean", pid7) ~ "Lean",
+          TRUE ~ "Independent"
         ),
         pid_strength = factor(
           pid_strength,
-          levels = c("Strong", "Not very strong", "Lean")
+          levels = c("Independent", "Lean", "Not very strong", "Strong")
         ),
         ## Directly using haven::labelled
         state = as_factor(state)

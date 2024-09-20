@@ -45,7 +45,14 @@ rename_lmterm <- function(x) {
   x %>%
     mutate(
       term = case_when(
-        term == "pid2Republican" ~ "Republican",
+        term == "incongruity:pid3Democrat" ~ "Incongruity x Democrat",
+        term == "incongruity:pid3Independent" ~ "Incongruity x Independent",
+        term == "incongruity:pid3Republican" ~ "Incongruity x Republican",
+        term == "incongruity" ~ "Incongruity",
+        term == "pid3Democrat" ~ "Democrat",
+        term == "pid3Independent" ~ "Independent",
+        term == "pid3Republican" ~ "Republican",
+        term == "pid_strengthStrong" ~ "Strong partisan",
         term == "pid_strengthNot very strong" ~ "Not very strong partisan",
         term == "pid_strengthLean" ~ "Leaning partisan",
         term == "newsintSome of the time" ~ "News interest: some of the time",
