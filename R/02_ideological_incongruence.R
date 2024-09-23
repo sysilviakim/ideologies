@@ -117,11 +117,17 @@ ces_final <- ces_final %>%
       mutate(
         operational = case_when(
           rowMeans(
-            select(., matches("^health$|^gun$|^immi$|^abortion$|^envir$")),
+            select(
+              .,
+              matches("^health$|^gun$|^immigration$|^abortion$|^environment$")
+            ),
             na.rm = TRUE
           ) >= 0.5 ~ "Liberal",
           rowMeans(
-            select(., matches("^health$|^gun$|^immi$|^abortion$|^envir$")),
+            select(
+              .,
+              matches("^health$|^gun$|^immigration$|^abortion$|^environment$")
+            ),
             na.rm = TRUE
           ) < 0.5 ~ "Conservative"
         ),
@@ -129,3 +135,43 @@ ces_final <- ces_final %>%
       )
   )
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
+
+# Compare incongruity with individual issue areas ==============================
+ces_final %>%
+  map(
+    ~ .x %>%
+      group_by(incongruity) %>%
+      summarise(
+        health = mean(health, na.rm = TRUE),
+        gun = mean(gun, na.rm = TRUE),
+        immigration = mean(immigration, na.rm = TRUE),
+        abortion = mean(abortion, na.rm = TRUE),
+        environment = mean(environment, na.rm = TRUE),
+        total_number = n()
+      )
+  )
+
+## Sanity check, two issue areas (we have 6C2 = fifteen combinations)
+temp <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        two_issues_mismatch = case_when(
+          (health >= 0.5 & gun < 0.5) | (health < 0.5 & gun >= 0.5) ~ 1,
+          (health < 0.5 & gun < 0.5) | (health >= 0.5 & gun >= 0.5) ~ 0
+        )
+      ) %>%
+      {pretty_condprob(., "incongruity", 1, "two_issues_mismatch", 1)
+       pretty_condprob(., "incongruity", 1, "two_issues_mismatch", 0)}
+  )
+
+# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 17.4%
+# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10.5%
+# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 18.9%
+# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10%
+# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 18.4%
+# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10.9%
+# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 15%
+# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 8.3%
+# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 16%
+# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 8.7%
