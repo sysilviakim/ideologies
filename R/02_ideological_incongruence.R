@@ -9,73 +9,122 @@ names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 # Is supporting/opposing this issue
 # Dem/liberal leaning or Rep/conservative leaning? =============================
 ces_final <- ces_succinct %>%
+  imap(
+    ~ {
+      out <- .x %>%
+        mutate(
+          ## Repeal entire Affordable Care Act
+          health_repeal_aca = if_else(
+            health_repeal_aca == "Support", "Rep", "Dem"
+          ),
+          ## Ban assault rifles
+          gun_ban_rifles = if_else(
+            gun_ban_rifles == "Support", "Dem", "Rep"
+          ),
+          ## Obtain concealed-carry permit easily
+          gun_concealed_carry = if_else(
+            gun_concealed_carry == "Support", "Rep", "Dem"
+          ),
+          ## Prohibit publishing IDs
+          gun_background_check = if_else(
+            gun_background_check == "Support", "Rep", "Dem"
+          ),
+          ## Increase border patrol
+          immigration_patrol = if_else(
+            immigration_patrol == "Support", "Rep", "Dem"
+          ),
+          ## Grant legal status to illegal immigrants or their children
+          immigration_legal = if_else(
+            immigration_legal == "Support", "Dem", "Rep"
+          ),
+          ## Unconditionally allow abortion
+          abortion_unconditional = if_else(
+            abortion_unconditional == "Support", "Dem", "Rep"
+          ),
+          ## Allow employers to decline coverage of abortions in insurance
+          abortion_insurance = if_else(
+            abortion_insurance == "Support", "Rep", "Dem"
+          ),
+          ## Prohibit the expenditure of funds by federal law for any abortion
+          abortion_expenditure = if_else(
+            abortion_expenditure == "Support", "Rep", "Dem"
+          ),
+          ## Regulate carbon dioxide emissions
+          environment_emissions = if_else(
+            environment_emissions == "Support", "Dem", "Rep"
+          ),
+          ## Require that each state use a minimum amount of renewable fuels
+          environment_renewable = if_else(
+            environment_renewable == "Support", "Dem", "Rep"
+          ),
+          ## Strengthen the EPA's enforcement of the Clean Air Act/Clean Water Act
+          environment_clean = if_else(
+            environment_clean == "Support", "Dem", "Rep"
+          ),
+          ## Raise the average fuel efficiency for all cars/trucks
+          environment_efficiency = if_else(
+            environment_efficiency == "Support", "Dem", "Rep"
+          )
+        )
+      
+      if (.y != "yr2014") {
+        out <- out %>%
+          mutate(
+            ## Raise minimum wage
+            minimum_wage = if_else(
+              minimum_wage == "Support", "Dem", "Rep"
+            )
+          )
+      }
+      
+      out <- out %>%
+        ## Now turn Dem to 1 and Rep to 0
+        mutate(
+          across(
+            matches(
+              paste0(
+                "abortion|affirmative|environment|marriage|gun|health|",
+                "immigration|military|gun|police|tax|trade|wage"
+              )
+            ),
+            ~ if_else(.x == "Dem", 1, 0)
+          )
+        ) %>%
+        ## Create ID per survey
+        mutate(ID = str_pad(row_number(), pad = "0", width = 5)) %>%
+        select(ID, everything())
+      return(out)
+    }
+  )
+
+# PCA ==========================================================================
+ces_pca <- ces_final %>%
   map(
     ~ .x %>%
-      mutate(
-        ## Repeal entire Affordable Care Act
-        health_repeal_aca = if_else(
-          health_repeal_aca == "Support", "Rep", "Dem"
-        ),
-        ## Ban assault rifles
-        gun_ban_rifles = if_else(
-          gun_ban_rifles == "Support", "Dem", "Rep"
-        ),
-        ## Obtain concealed-carry permit easily
-        gun_concealed_carry = if_else(
-          gun_concealed_carry == "Support", "Rep", "Dem"
-        ),
-        ## Prohibit publishing IDs
-        gun_background_check = if_else(
-          gun_concealed_carry == "Support", "Rep", "Dem"
-        ),
-        ## Increase border patrol
-        immigration_patrol = if_else(
-          immigration_patrol == "Support", "Rep", "Dem"
-        ),
-        ## Grant legal status to illegal immigrants or their children
-        immigration_legal = if_else(
-          immigration_legal == "Support", "Dem", "Rep"
-        ),
-        ## Unconditionally allow abortion
-        abortion_unconditional = if_else(
-          abortion_unconditional == "Support", "Dem", "Rep"
-        ),
-        ## Allow employers to decline coverage of abortions in insurance
-        abortion_insurance = if_else(
-          abortion_insurance == "Support", "Rep", "Dem"
-        ),
-        ## Prohibit the expenditure of funds by federal law for any abortion
-        abortion_expenditure = if_else(
-          abortion_expenditure == "Support", "Rep", "Dem"
-        ),
-        ## Regulate carbon dioxide emissions
-        environment_emissions = if_else(
-          environment_emissions == "Support", "Dem", "Rep"
-        ),
-        ## Require that each state use a minimum amount of renewable fuels
-        environment_renewable = if_else(
-          environment_renewable == "Support", "Dem", "Rep"
-        ),
-        ## Strengthen the EPA's enforcement of the Clean Air Act/Clean Water Act
-        environment_clean = if_else(
-          environment_clean == "Support", "Dem", "Rep"
-        ),
-        ## Raise the average fuel efficiency for all cars/trucks
-        environment_efficiency = if_else(
-          environment_efficiency == "Support", "Dem", "Rep"
+      select(
+        ## 5 issue areas, 13 separate survey questions
+        ID, matches("^health_|^gun_|^abortion_|^environment_|^immigration_")
+      ) %>%
+      list(
+        data = na.omit(.[-1]),
+        pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
+      )
+  )
+
+## Discard 2014, use also minimum wage
+ces_pca_v2 <- ces_final[-1] %>%
+  map(
+    ~ .x %>%
+      select(
+        ## 5 issue areas, 13 separate survey questions
+        ID,
+        matches(
+          "^health_|^gun_|^abortion_|^environment_|^immigration_|^minimum_wage"
         )
       ) %>%
-      ## Now turn Dem to 1 and Rep to 0
-      mutate(
-        across(
-          matches(
-            paste0(
-              "abortion|affirmative|environment|marriage|gun|health|",
-              "immigration|military|gun|police|tax|trade"
-            )
-          ),
-          ~ if_else(.x == "Dem", 1, 0)
-        )
+      list(
+        data = na.omit(.[-1]),
+        pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
       )
   )
 
@@ -95,7 +144,7 @@ ces_final <- ces_final %>%
         environment =
           rowMeans(select(., matches("^environment_")), na.rm = TRUE),
       ) %>%
-      select(-matches("^health_|^gun_|^abortion_|^environment_"))
+      select(-matches("^health_|^gun_|^abortion_|^environment_|^immigration_"))
   )
 
 ces_final %>%
@@ -135,6 +184,10 @@ ces_final <- ces_final %>%
       )
   )
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
+
+# Over-time trends =============================================================
+ces_final %>%
+  map(~ mean(.x$incongruity, na.rm = TRUE))
 
 # Compare incongruity with individual issue areas ==============================
 ces_final %>%

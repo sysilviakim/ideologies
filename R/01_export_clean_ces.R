@@ -61,6 +61,9 @@ indices <- crosswalk %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
   complete.cases()
 
+## Keep minimum wage by overriding indices
+indices[which(crosswalk$variable == "Raise minimum wage")] <- TRUE
+
 crosswalk <- crosswalk %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
   .[indices, ] %>%
@@ -81,7 +84,7 @@ ces_data <- ces_list %>%
 ces_succinct <- ces_data %>%
   imap(
     ~ .x %>%
-      select(!!crosswalk[[.y]]) %>%
+      select(setdiff(!!crosswalk[[.y]], NA)) %>%
       rename(
         gender := crosswalk %>% filter(variable == "Gender") %>% .[[.y]],
         birthyr := crosswalk %>% filter(variable == "Age") %>% .[[.y]],
@@ -173,17 +176,23 @@ ces_succinct <- ces_data %>%
           .[[.y]],
         participation_donate = crosswalk %>%
           filter(variable == "Money donate") %>%
-          .[[.y]]
+          .[[.y]],
+        ## Extra, not complete.cases
+        minimum_wage = if (.y != "yr2014") {
+          crosswalk %>% filter(variable == "Raise minimum wage") %>% .[[.y]]
+        } else {
+          NULL
+        }
       ) %>%
       ## Let's not use this
       select(-participation_turnout_past)
   )
 
 ## All renamed?
-ces_succinct %>%
-  imap(~ tibble(!!.y := names(.x))) %>%
-  bind_cols() %>%
-  View()
+# temp <- ces_succinct %>%
+#   imap(~ tibble(!!.y := names(.x)))
+# temp$yr2014 <- bind_rows(temp$yr2014, tibble(yr2014 = NA))
+# bind_cols(temp) %>% View()
 
 # Unify the variable coding ====================================================
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
@@ -244,7 +253,7 @@ ces_succinct <- ces_succinct %>%
           matches(
             paste0(
               "abortion|affirmative|environment|marriage|gun|health|",
-              "immigration|military|gun|police|tax|trade"
+              "immigration|military|gun|police|tax|trade|wage"
             )
           ),
           ~ factor(
