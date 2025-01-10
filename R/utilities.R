@@ -15,6 +15,16 @@ library(stargazer)
 library(here)
 library(assertthat)
 
+## Non-CRAN
+library(Kmisc)
+
+# Custom settings ==============================================================
+pid3_color <- c(
+  "Democrat" = "#67a9cf",
+  "Republican" = "#b2182b",
+  "Independent" = "lightgray"
+)
+
 # Custom functions =============================================================
 ## Copied from github.com/sysilviakim/Kmisc
 pretty_condprob <- function(df, A_var, A_val, B_var, B_val,
@@ -76,4 +86,161 @@ rename_lmterm <- function(x) {
         TRUE ~ term
       )
     )
+}
+
+## Over-time plot wrapper
+overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
+  if (is.null(subgroup)) {
+    p <- dl %>%
+      map_dfr(
+        ~ .x %>%
+          ungroup() %>%
+          summarise(
+            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE),
+            n = n()
+          ),
+        .id = "year"
+      ) %>%
+      mutate(year = as.numeric(gsub("yr", "", year))) %>%
+      ggplot(., aes(x = year, y = !!as.name(var)))
+  } else if (subgroup == "pid3") {
+    p <- dl %>%
+      map_dfr(
+        ~ .x %>%
+          group_by(!!as.name(subgroup)) %>%
+          summarise(
+            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE),
+            n = n()
+          ),
+        .id = "year"
+      ) %>%
+      mutate(year = as.numeric(gsub("yr", "", year))) %>%
+      ggplot(
+        ., aes(
+          x = year, y = !!as.name(var), group = !!as.name(subgroup),
+          color = !!as.name(subgroup), fill = !!as.name(subgroup)
+        )
+      )
+  }
+  
+  p <- p +
+    geom_line() +
+    geom_point() +
+    ## geom_smooth with lighter color
+    geom_smooth(
+      method = "lm",
+      color = "gray",
+      fill = "lightgray",
+      linetype = "dashed"
+    ) +
+    geom_errorbar(
+      aes(
+        ymin = !!as.name(var) - 
+          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n),
+        ymax = !!as.name(var) + 
+          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n)
+      ),
+      width = 0.2
+    ) +
+    labs(
+      x = "Year",
+      y = "Incongruity Score"
+    ) +
+    geom_text(
+      aes(label = round(!!as.name(var), 3)),
+      # hjust = 0,
+      vjust = 0,
+      nudge_x = 0.1,
+      nudge_y = -0.02,
+      family = "CM Roman",
+      show.legend = FALSE
+    ) +
+    scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
+    theme_bw() + 
+    theme_minimal()
+  
+  if (!is.null(subgroup)) {
+    if (subgroup == "pid3") {
+      p <- p + 
+        scale_color_manual(values = pid3_color) +
+        scale_fill_manual(values = pid3_color) + 
+        labs(color = "Partisanship", fill = "Partisanship")
+    }
+  }
+  return(pdf_default(p) + theme(legend.position = "bottom"))
+}
+
+area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
+  areas <- c("health", "gun", "immigration", "abortion", "environment")
+  if (grepl("_v2", var)) {
+    areas <- c(areas, "minimum_wage")
+  }
+  
+  temp <- dl %>%
+    map(
+      ~ {
+        out <- .x %>%
+          ## group split but keep grouping variable and make it list name
+          group_split(pid3, .keep = TRUE) %>%
+          `names<-`({.} %>% map(~ .x$pid3[1]) %>% unlist()) %>%
+          map(
+            function(x) x %>%
+              select(-pid3) %>%
+              group_by(!!as.name(var)) %>%
+              summarise(
+                health = mean(health, na.rm = TRUE),
+                gun = mean(gun, na.rm = TRUE),
+                immigration = mean(immigration, na.rm = TRUE),
+                abortion = mean(abortion, na.rm = TRUE),
+                environment = mean(environment, na.rm = TRUE),
+                ## If minimum_wage exists, keep it. Otherwise, skip
+                minimum_wage = if ("minimum_wage" %in% names(.x)) {
+                  mean(minimum_wage, na.rm = TRUE)
+                }
+              )
+          )
+        ## Score for those incongruous - score for those congruous
+        ## Incongruity == 1 - Incongruity == 0
+        out <- out %>%
+          map_dfr(~ .x[2, -1] - .x[1, -1], .id = "pid3") %>%
+          mutate(across(!pid3, ~ round(.x, 3)))
+        return(out)
+      }
+    )
+  temp <- temp %>%
+    bind_rows(.id = "year") %>%
+    mutate(year = as.numeric(gsub("yr", "", year))) %>%
+    filter(pid3 != "Independent")
+  
+  if (grepl("_v2", var)) {
+    temp <- temp %>%
+      ## If year == 2014, make all numbers 0
+      mutate(across(health:minimum_wage, ~ ifelse(year == 2014, 0, .x)))
+  }
+  
+  p_list <- areas %>%
+    set_names(., .) %>%
+    map(
+      ~ {
+        p <- ggplot(
+          temp,
+          ## Y-var must be .x
+          aes(x = as.factor(year), y = .data[[.x]], color = NULL, fill = pid3)
+        ) +
+          geom_col() +
+          labs(
+            x = "Year",
+            y = "Difference",
+            title = gsub("^([a-z])", "\\U\\1", gsub("_", " ", .x), perl = TRUE)
+          ) +
+          theme_minimal() +
+          theme_bw() +
+          theme(legend.position = "bottom") +
+          scale_fill_manual(values = pid3_color) +
+          scale_y_continuous(limits = c(ymin, ymax)) +
+          guides(fill = guide_legend(title = "Partisanship"))
+        pdf_default(p)
+      }
+    )
+  return(p_list)
 }

@@ -5,6 +5,7 @@ load(here("data", "tidy", "ces_succinct.Rda"))
 crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
   clean_names()
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+base_match <- "^health$|^gun$|^immigration$|^abortion$|^environment$"
 
 # Is supporting/opposing this issue
 # Dem/liberal leaning or Rep/conservative leaning? =============================
@@ -26,13 +27,13 @@ ces_final <- ces_succinct %>%
             gun_concealed_carry == "Support", "Rep", "Dem"
           ),
           ## Prohibit publishing IDs
-          gun_background_check = if_else(
-            gun_background_check == "Support", "Rep", "Dem"
-          ),
+          # gun_background_check = if_else(
+          #   gun_background_check == "Support", "Rep", "Dem"
+          # ),
           ## Increase border patrol
-          immigration_patrol = if_else(
-            immigration_patrol == "Support", "Rep", "Dem"
-          ),
+          # immigration_patrol = if_else(
+          #   immigration_patrol == "Support", "Rep", "Dem"
+          # ),
           ## Grant legal status to illegal immigrants or their children
           immigration_legal = if_else(
             immigration_legal == "Support", "Dem", "Rep"
@@ -66,7 +67,7 @@ ces_final <- ces_succinct %>%
             environment_efficiency == "Support", "Dem", "Rep"
           )
         )
-      
+
       if (.y != "yr2014") {
         out <- out %>%
           mutate(
@@ -76,7 +77,7 @@ ces_final <- ces_succinct %>%
             )
           )
       }
-      
+
       out <- out %>%
         ## Now turn Dem to 1 and Rep to 0
         mutate(
@@ -98,35 +99,33 @@ ces_final <- ces_succinct %>%
   )
 
 # PCA ==========================================================================
-ces_pca <- ces_final %>%
-  map(
-    ~ .x %>%
-      select(
-        ## 5 issue areas, 13 separate survey questions
-        ID, matches("^health_|^gun_|^abortion_|^environment_|^immigration_")
-      ) %>%
-      list(
-        data = na.omit(.[-1]),
-        pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
-      )
-  )
-
-## Discard 2014, use also minimum wage
-ces_pca_v2 <- ces_final[-1] %>%
-  map(
-    ~ .x %>%
-      select(
-        ## 5 issue areas, 13 separate survey questions
-        ID,
-        matches(
-          "^health_|^gun_|^abortion_|^environment_|^immigration_|^minimum_wage"
-        )
-      ) %>%
-      list(
-        data = na.omit(.[-1]),
-        pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
-      )
-  )
+# ces_pca <- ces_final %>%
+#   map(
+#     ~ .x %>%
+#       select(
+#         ## 5 issue areas, 13 separate survey questions
+#         ID, matches(gsub("\\$", "", base_match))
+#       ) %>%
+#       list(
+#         data = na.omit(.[-1]),
+#         pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
+#       )
+#   )
+# 
+# ## Discard 2014, use also minimum wage
+# ces_pca_v2 <- ces_final[-1] %>%
+#   map(
+#     ~ .x %>%
+#       select(
+#         ## 5 issue areas, 13 separate survey questions
+#         ID,
+#         matches(paste0(gsub("\\$", "", base_match), "|minimum_wage"))
+#       ) %>%
+#       list(
+#         data = na.omit(.[-1]),
+#         pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
+#       )
+#   )
 
 # Average per issue area =======================================================
 ces_final <- ces_final %>%
@@ -143,14 +142,18 @@ ces_final <- ces_final %>%
           rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
         environment =
           rowMeans(select(., matches("^environment_")), na.rm = TRUE),
-      ) %>%
-      select(-matches("^health_|^gun_|^abortion_|^environment_|^immigration_"))
+        # minwage =
+        #   rowMeans(select(., matches("^minimum_wage")), na.rm = TRUE)
+      ) # %>%
+    # select(-matches(gsub("\\$", "_", base_match)))
   )
 
 ces_final %>%
   map_dbl(~ mean(.$health, na.rm = TRUE))
 ces_final %>%
   map_dbl(~ mean(.$gun, na.rm = TRUE))
+ces_final %>%
+  map_dbl(~ mean(.$immigration, na.rm = TRUE))
 ces_final %>%
   map_dbl(~ mean(.$abortion, na.rm = TRUE))
 ces_final %>%
@@ -164,67 +167,175 @@ ces_final <- ces_final %>%
       ## filter(ideo7 %in% c("Not sure", "Middle of the Road")) %>%
       ## Symbolic Dem or Rep: create ideo
       mutate(
+        operational_score =
+          rowMeans(select(., matches(base_match)), na.rm = TRUE),
         operational = case_when(
-          rowMeans(
-            select(
-              .,
-              matches("^health$|^gun$|^immigration$|^abortion$|^environment$")
-            ),
-            na.rm = TRUE
-          ) >= 0.5 ~ "Liberal",
-          rowMeans(
-            select(
-              .,
-              matches("^health$|^gun$|^immigration$|^abortion$|^environment$")
-            ),
-            na.rm = TRUE
-          ) < 0.5 ~ "Conservative"
+          operational_score >= 0.5 ~ "Liberal",
+          operational_score < 0.5 ~ "Conservative"
         ),
-        incongruity = if_else(symbolic != operational, 1, 0)
+        incongruity = if_else(symbolic != operational, 1, 0),
+        incongruity_pid = case_when(
+          operational_score >= 0.5 & pid3 == "Republican" |
+            operational_score < 0.5 & pid3 == "Democrat" ~ 1,
+          operational_score >= 0.5 & pid3 == "Democrat" |
+            operational_score < 0.5 & pid3 == "Republican" ~ 0
+        ),
+        ## Version 2 that includes minimum wage
+        operational_score_v2 = rowMeans(
+          select(., matches(paste0(base_match, "|^minimum_wage"))),
+          na.rm = TRUE
+        ),
+        operational_v2 = case_when(
+          operational_score_v2 >= 0.5 ~ "Liberal",
+          operational_score_v2 < 0.5 ~ "Conservative"
+        ),
+        incongruity_v2 = if_else(symbolic != operational_v2, 1, 0),
+        incongruity_pid_v2 = case_when(
+          operational_score_v2 >= 0.5 & pid3 == "Republican" |
+            operational_score_v2 < 0.5 & pid3 == "Democrat" ~ 1,
+          operational_score_v2 >= 0.5 & pid3 == "Democrat" |
+            operational_score_v2 < 0.5 & pid3 == "Republican" ~ 0
+        )
       )
   )
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
 ces_final %>%
-  map(~ mean(.x$incongruity, na.rm = TRUE))
+  map_dbl(~ mean(.x$incongruity, na.rm = TRUE))
+
+## Draw line plot of averages with 95% confidence interval and errorbar of p
+## Four versions
+p <- overtime_viz(ces_final, "incongruity")
+pdf(here("fig", "incongruity_over_time.pdf"), width = 5, height = 3)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_v2")
+pdf(here("fig", "incongruity_over_time_v2.pdf"), width = 4, height = 3)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_pid")
+pdf(here("fig", "incongruity_pid_over_time.pdf"), width = 5, height = 3)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_pid_v2")
+pdf(here("fig", "incongruity_pid_over_time_v2.pdf"), width = 5, height = 3)
+print(p)
+dev.off()
+
+## Time trends by partisanship
+p <- overtime_viz(ces_final, "incongruity", "pid3")
+pdf(here("fig", "incongruity_over_time_by_pid3.pdf"), width = 5, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_v2", "pid3")
+pdf(here("fig", "incongruity_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_pid", "pid3")
+pdf(here("fig", "incongruity_pid_over_time_by_pid3.pdf"), width = 5, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "incongruity_pid_v2", "pid3")
+pdf(here("fig", "incongruity_pid_over_time_by_pid3_v2.pdf"), width = 5, height = 4)
+print(p)
+dev.off()
 
 # Compare incongruity with individual issue areas ==============================
+p_list <- area_diff_viz(ces_final, "incongruity")
+pdf(here("fig", "incongruity_diff_by_area.pdf"), width = 8, height = 6)
+print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
+dev.off()
+
+p_list <- area_diff_viz(ces_final, "incongruity_v2")
+pdf(here("fig", "incongruity_diff_by_area_v2.pdf"), width = 8, height = 6)
+print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
+dev.off()
+
+p_list <- area_diff_viz(ces_final, "incongruity_pid")
+pdf(here("fig", "incongruity_pid_diff_by_area.pdf"), width = 8, height = 6)
+print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
+dev.off()
+
+p_list <- area_diff_viz(ces_final, "incongruity_pid_v2")
+pdf(here("fig", "incongruity_pid_diff_by_area_v2.pdf"), width = 8, height = 6)
+print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
+dev.off()
+
+# Conditional probabilities ====================================================
+## Some interesting patterns
+## Liberal + support repealing the Affordable Care Act
 ces_final %>%
   map(
-    ~ .x %>%
-      group_by(incongruity) %>%
-      summarise(
-        health = mean(health, na.rm = TRUE),
-        gun = mean(gun, na.rm = TRUE),
-        immigration = mean(immigration, na.rm = TRUE),
-        abortion = mean(abortion, na.rm = TRUE),
-        environment = mean(environment, na.rm = TRUE),
-        total_number = n()
-      )
-  )
-
-## Sanity check, two issue areas (we have 6C2 = fifteen combinations)
-temp <- ces_final %>%
-  map(
-    ~ .x %>%
-      mutate(
-        two_issues_mismatch = case_when(
-          (health >= 0.5 & gun < 0.5) | (health < 0.5 & gun >= 0.5) ~ 1,
-          (health < 0.5 & gun < 0.5) | (health >= 0.5 & gun >= 0.5) ~ 0
+    ~ {
+      .x %>%
+        group_by(symbolic) %>%
+        filter(!is.na(symbolic)) %>%
+        summarise(
+          health = mean(health, na.rm = TRUE),
+          gun = mean(gun, na.rm = TRUE),
+          immigration = mean(immigration, na.rm = TRUE),
+          abortion = mean(abortion, na.rm = TRUE),
+          environment = mean(environment, na.rm = TRUE),
+          minimum_wage = if (any("minimum_wage" %in% names(.x))) {
+            mean(minimum_wage, na.rm = TRUE)
+          } else {
+            NA
+          }
         )
-      ) %>%
-      {pretty_condprob(., "incongruity", 1, "two_issues_mismatch", 1)
-       pretty_condprob(., "incongruity", 1, "two_issues_mismatch", 0)}
+    }
   )
 
-# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 17.4%
-# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10.5%
-# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 18.9%
-# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10%
-# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 18.4%
-# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 10.9%
-# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 15%
-# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 8.3%
-# Cond. on two_issues_mismatch == 1, Pr(incongruity == 1) is 16%
-# Cond. on two_issues_mismatch == 0, Pr(incongruity == 1) is 8.7%
+## Sanity check
+temp <- ces_final %>%
+  imap(
+    ~ {
+      message(paste0("For year ", gsub("yr", "", .y), ": "))
+      pretty_condprob(.x, "health_repeal_aca", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "gun_ban_rifles", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "gun_concealed_carry", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "immigration_legal", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "abortion_unconditional", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "environment_emissions", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "environment_renewable", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "environment_clean", 0, "symbolic", "Liberal")
+      pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Liberal")
+      if (.y != "yr2014") {
+        pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Liberal")
+      }
+      message("")
+    }
+  )
+
+## Align by issue areas to see over-time trends
+temp <- c(
+  "health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry",
+  "immigration_legal", "abortion_unconditional", "abortion_insurance",
+  "abortion_expenditure", "environment_emissions", "environment_renewable",
+  "environment_clean", "environment_efficiency", "minimum_wage"
+) %>%
+  map(
+    ~ {
+      message("For ", .x, ":")
+      if (.x == "minimum_wage") {
+        ces_final[-1] %>%
+          map(
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+          )
+      } else {
+        ces_final %>%
+          map(
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+          )
+      }
+      message("")
+    }
+  )
