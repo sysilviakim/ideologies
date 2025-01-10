@@ -90,6 +90,11 @@ rename_lmterm <- function(x) {
 
 ## Over-time plot wrapper
 overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
+  if (grepl("_v2", var)) {
+    ## Don't plot 2014 but keep it in the x-axis
+    dl <- dl[-1]
+  }
+  
   if (is.null(subgroup)) {
     p <- dl %>%
       map_dfr(
@@ -157,7 +162,8 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
     ) +
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
     theme_bw() + 
-    theme_minimal()
+    theme_minimal() + 
+    scale_x_continuous(limits = c(2014, 2022), breaks = seq(2014, 2022, by = 2))
   
   if (!is.null(subgroup)) {
     if (subgroup == "pid3") {
