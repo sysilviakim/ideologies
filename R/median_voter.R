@@ -85,7 +85,6 @@ p <- ggplot(predicted_turnout_by_year, aes(x = factor(year), y = predicted_turno
     y = "Predicted Probability of Turnout",
     fill = NULL
   ) +
-  ggtitle("Predicted Voter Turnout by Ideological Incongruity") +
   theme_minimal(base_size = 11, base_family = "Times New Roman") +
   theme(
     plot.title = element_text(hjust = 0.5),
