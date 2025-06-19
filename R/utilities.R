@@ -1,4 +1,6 @@
 # Libraries ====================================================================
+library(MCMCpack)
+
 ## Tidyverse
 library(plyr)
 library(tidyverse)
@@ -14,6 +16,7 @@ library(scales)
 library(stargazer)
 library(here)
 library(assertthat)
+library(mirt)
 
 ## Non-CRAN
 library(Kmisc)
@@ -22,7 +25,14 @@ library(Kmisc)
 pid3_color <- c(
   "Democrat" = "#67a9cf",
   "Republican" = "#b2182b",
-  "Independent" = "lightgray"
+  "Independent" = "darkgray"
+)
+
+issue_areas <- c(
+  "health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry",
+  "immigration_legal", "abortion_unconditional", "abortion_insurance",
+  "abortion_expenditure", "environment_emissions", "environment_renewable",
+  "environment_clean", "environment_efficiency", "minimum_wage"
 )
 
 # Custom functions =============================================================
@@ -119,11 +129,19 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
           ),
         .id = "year"
       ) %>%
-      mutate(year = as.numeric(gsub("yr", "", year))) %>%
+      mutate(year = as.numeric(gsub("yr", "", year)))
+    if (grepl("pid", var)) {
+      p <- p %>%
+        filter(pid3 != "Independent") %>%
+        mutate(pid3 = factor(pid3, levels = c("Democrat", "Republican")))
+    }
+    
+    p <- p %>%
       ggplot(
         ., aes(
           x = year, y = !!as.name(var), group = !!as.name(subgroup),
-          color = !!as.name(subgroup), fill = !!as.name(subgroup)
+          color = !!as.name(subgroup), fill = !!as.name(subgroup),
+          shape = !!as.name(subgroup)
         )
       )
   }
@@ -152,10 +170,10 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
       y = "Incongruity Score"
     ) +
     geom_text(
-      aes(label = round(!!as.name(var), 3)),
+      aes(label = formatC(!!as.name(var), 3, format = "f")),
       # hjust = 0,
       vjust = 0,
-      nudge_x = 0.1,
+      # nudge_x = 0.1,
       nudge_y = -0.02,
       family = "CM Roman",
       show.legend = FALSE
@@ -170,7 +188,8 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
       p <- p + 
         scale_color_manual(values = pid3_color) +
         scale_fill_manual(values = pid3_color) + 
-        labs(color = "Partisanship", fill = "Partisanship")
+        labs(color = "", fill = "", shape = "") + 
+        theme(legend.title = element_blank())
     }
   }
   return(pdf_default(p) + theme(legend.position = "bottom"))
@@ -243,9 +262,9 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
           theme_bw() +
           theme(legend.position = "bottom") +
           scale_fill_manual(values = pid3_color) +
-          scale_y_continuous(limits = c(ymin, ymax)) +
-          guides(fill = guide_legend(title = "Partisanship"))
-        pdf_default(p)
+          scale_y_continuous(limits = c(ymin, ymax))
+        pdf_default(p) + 
+          theme(legend.title = element_blank())
       }
     )
   return(p_list)

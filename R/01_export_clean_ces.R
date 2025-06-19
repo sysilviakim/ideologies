@@ -123,24 +123,12 @@ ces_succinct <- ces_data %>%
         gun_concealed_carry = crosswalk %>%
           filter(variable == "Obtain concealed-carry permit easily") %>%
           .[[.y]],
-        # gun_background_check = crosswalk %>%
-        #   filter(variable == "Prohibit publishing gun owners' ID") %>%
-        #   .[[.y]],
-        immigration_patrol = crosswalk %>%
-          filter(variable == "Increase border patrols") %>%
-          .[[.y]],
         immigration_legal = crosswalk %>%
           filter(variable == "Grant legal status to illegal immigrants") %>%
           .[[.y]],
         abortion_unconditional = crosswalk %>%
           filter(variable == "Unconditionally allow abortion") %>%
           .[[.y]],
-        # abortion_emergency = crosswalk %>%
-        #   filter(variable == "Only in emergency situation") %>%
-        #   .[[.y]],
-        # abortion_20weeks = crosswalk %>%
-        #   filter(variable == "Prohibit all after 20w") %>%
-        #   .[[.y]],
         abortion_insurance = crosswalk %>%
           filter(variable == "Coverage of abortion in insurance plan") %>%
           .[[.y]],

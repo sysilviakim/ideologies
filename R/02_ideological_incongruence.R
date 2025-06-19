@@ -6,10 +6,11 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
   clean_names()
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 base_match <- "^health$|^gun$|^immigration$|^abortion$|^environment$"
+## load(here("data", "tidy", "ces_final.Rda"))
 
 # Is supporting/opposing this issue
 # Dem/liberal leaning or Rep/conservative leaning? =============================
-ces_final <- ces_succinct %>%
+ces_temp <- ces_succinct %>%
   imap(
     ~ {
       out <- .x %>%
@@ -26,14 +27,6 @@ ces_final <- ces_succinct %>%
           gun_concealed_carry = if_else(
             gun_concealed_carry == "Support", "Rep", "Dem"
           ),
-          ## Prohibit publishing IDs
-          # gun_background_check = if_else(
-          #   gun_background_check == "Support", "Rep", "Dem"
-          # ),
-          ## Increase border patrol
-          # immigration_patrol = if_else(
-          #   immigration_patrol == "Support", "Rep", "Dem"
-          # ),
           ## Grant legal status to illegal immigrants or their children
           immigration_legal = if_else(
             immigration_legal == "Support", "Dem", "Rep"
@@ -98,37 +91,8 @@ ces_final <- ces_succinct %>%
     }
   )
 
-# PCA ==========================================================================
-# ces_pca <- ces_final %>%
-#   map(
-#     ~ .x %>%
-#       select(
-#         ## 5 issue areas, 13 separate survey questions
-#         ID, matches(gsub("\\$", "", base_match))
-#       ) %>%
-#       list(
-#         data = na.omit(.[-1]),
-#         pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
-#       )
-#   )
-# 
-# ## Discard 2014, use also minimum wage
-# ces_pca_v2 <- ces_final[-1] %>%
-#   map(
-#     ~ .x %>%
-#       select(
-#         ## 5 issue areas, 13 separate survey questions
-#         ID,
-#         matches(paste0(gsub("\\$", "", base_match), "|minimum_wage"))
-#       ) %>%
-#       list(
-#         data = na.omit(.[-1]),
-#         pca = prcomp(na.omit(.[-1]), scale. = TRUE, center = TRUE)
-#       )
-#   )
-
 # Average per issue area =======================================================
-ces_final <- ces_final %>%
+ces_additive <- ces_temp %>%
   map(
     ~ .x %>%
       mutate(
@@ -141,46 +105,43 @@ ces_final <- ces_final %>%
         abortion =
           rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
         environment =
-          rowMeans(select(., matches("^environment_")), na.rm = TRUE),
-        # minwage =
-        #   rowMeans(select(., matches("^minimum_wage")), na.rm = TRUE)
-      ) # %>%
-    # select(-matches(gsub("\\$", "_", base_match)))
+          rowMeans(select(., matches("^environment_")), na.rm = TRUE)
+      )
   )
 
-ces_final %>%
+ces_additive %>%
   map_dbl(~ mean(.$health, na.rm = TRUE))
-ces_final %>%
+ces_additive %>%
   map_dbl(~ mean(.$gun, na.rm = TRUE))
-ces_final %>%
+ces_additive %>%
   map_dbl(~ mean(.$immigration, na.rm = TRUE))
-ces_final %>%
+ces_additive %>%
   map_dbl(~ mean(.$abortion, na.rm = TRUE))
-ces_final %>%
+ces_additive %>%
   map_dbl(~ mean(.$environment, na.rm = TRUE))
+ces_additive[-1] %>%
+  map_dbl(~ mean(.$minimum_wage, na.rm = TRUE))
 
-# Define mismatch/incongruity ==================================================
-ces_final <- ces_final %>%
+# Define mismatch/incongruence based on additive index =========================
+ces_additive <- ces_additive %>%
   map(
     ~ .x %>%
-      ## Deal with only partisans
-      ## filter(ideo7 %in% c("Not sure", "Middle of the Road")) %>%
-      ## Symbolic Dem or Rep: create ideo
       mutate(
+        ## Additive
         operational_score =
           rowMeans(select(., matches(base_match)), na.rm = TRUE),
         operational = case_when(
           operational_score >= 0.5 ~ "Liberal",
           operational_score < 0.5 ~ "Conservative"
         ),
-        incongruity = if_else(symbolic != operational, 1, 0),
-        incongruity_pid = case_when(
+        inc_additive = if_else(symbolic != operational, 1, 0),
+        inc_additive_pid = case_when(
           operational_score >= 0.5 & pid3 == "Republican" |
             operational_score < 0.5 & pid3 == "Democrat" ~ 1,
           operational_score >= 0.5 & pid3 == "Democrat" |
             operational_score < 0.5 & pid3 == "Republican" ~ 0
         ),
-        ## Version 2 that includes minimum wage
+        ## Version 2 of additive that includes minimum wage
         operational_score_v2 = rowMeans(
           select(., matches(paste0(base_match, "|^minimum_wage"))),
           na.rm = TRUE
@@ -189,8 +150,8 @@ ces_final <- ces_final %>%
           operational_score_v2 >= 0.5 ~ "Liberal",
           operational_score_v2 < 0.5 ~ "Conservative"
         ),
-        incongruity_v2 = if_else(symbolic != operational_v2, 1, 0),
-        incongruity_pid_v2 = case_when(
+        inc_additive_v2 = if_else(symbolic != operational_v2, 1, 0),
+        inc_additive_pid_v2 = case_when(
           operational_score_v2 >= 0.5 & pid3 == "Republican" |
             operational_score_v2 < 0.5 & pid3 == "Democrat" ~ 1,
           operational_score_v2 >= 0.5 & pid3 == "Democrat" |
@@ -198,73 +159,113 @@ ces_final <- ces_final %>%
         )
       )
   )
+
+# IRT ==========================================================================
+ces_irt <- ces_additive %>%
+  imap(
+    ~ {
+      out <- .x %>%
+        select(
+          ID,
+          matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
+        ) %>%
+        na.omit() %>%
+        list(
+          data = na.omit(.),
+          irt = mirt(
+            na.omit(.[-1]), 1, itemtype = "Rasch", 
+            method = "EM", verbose = TRUE
+          )
+          ## MCMCpack version: (too large, can't execute)
+          ## conID <- xx$ID[which(xx$operational_score == 0)[[1]]]
+          ## libID <- xx$ID[which(xx$operational_score == 1)[[1]]]
+          ## MCMCirt1d(xx, theta.constraints = list(conID = "-", libID = "+"), verbose = 1000)
+        )
+      out$fscores <- fscores(out$irt, full.scores.SE = TRUE)
+      out$final <- 
+        bind_cols(
+          out$data,
+          as_tibble(out$fscores)
+        ) %>%
+        select(ID, F1, SE_F1, everything())
+      out$final <- left_join(out$final, .x, by = "ID")
+      return(out)
+    }
+  )
+
+ces_final <- ces_irt %>% map("final")
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
 ces_final %>%
-  map_dbl(~ mean(.x$incongruity, na.rm = TRUE))
+  map_dbl(~ mean(.x$inc_additive, na.rm = TRUE))
 
+## Additives -------------------------------------------------------------------
 ## Draw line plot of averages with 95% confidence interval and errorbar of p
 ## Four versions
-p <- overtime_viz(ces_final, "incongruity")
-pdf(here("fig", "incongruity_over_time.pdf"), width = 5, height = 3)
+p <- overtime_viz(ces_final, "inc_additive")
+pdf(here("fig", "inc_additive_over_time.pdf"), width = 4, height = 3)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_v2")
-pdf(here("fig", "incongruity_over_time_v2.pdf"), width = 4, height = 3)
+p <- overtime_viz(ces_final, "inc_additive_v2")
+pdf(here("fig", "inc_additive_over_time_v2.pdf"), width = 4, height = 3)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_pid")
-pdf(here("fig", "incongruity_pid_over_time.pdf"), width = 5, height = 3)
+p <- overtime_viz(ces_final, "inc_additive_pid")
+pdf(here("fig", "inc_additive_pid_over_time.pdf"), width = 4, height = 3)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_pid_v2")
-pdf(here("fig", "incongruity_pid_over_time_v2.pdf"), width = 5, height = 3)
+p <- overtime_viz(ces_final, "inc_additive_pid_v2")
+pdf(here("fig", "inc_additive_pid_over_time_v2.pdf"), width = 4, height = 3)
 print(p)
 dev.off()
 
 ## Time trends by partisanship
-p <- overtime_viz(ces_final, "incongruity", "pid3")
-pdf(here("fig", "incongruity_over_time_by_pid3.pdf"), width = 5, height = 4)
+p <- overtime_viz(ces_final, "inc_additive", "pid3")
+pdf(here("fig", "inc_additive_over_time_by_pid3.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_v2", "pid3")
-pdf(here("fig", "incongruity_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
+p <- overtime_viz(ces_final, "inc_additive_v2", "pid3")
+pdf(here("fig", "inc_additive_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_pid", "pid3")
-pdf(here("fig", "incongruity_pid_over_time_by_pid3.pdf"), width = 5, height = 4)
+p <- overtime_viz(ces_final, "inc_additive_pid", "pid3")
+pdf(here("fig", "inc_additive_pid_over_time_by_pid3.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "incongruity_pid_v2", "pid3")
-pdf(here("fig", "incongruity_pid_over_time_by_pid3_v2.pdf"), width = 5, height = 4)
+p <- overtime_viz(ces_final, "inc_additive_pid_v2", "pid3")
+pdf(here("fig", "inc_additive_pid_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-# Compare incongruity with individual issue areas ==============================
-p_list <- area_diff_viz(ces_final, "incongruity")
-pdf(here("fig", "incongruity_diff_by_area.pdf"), width = 8, height = 6)
+## IRT -------------------------------------------------------------------------
+overtime_viz(ces_final, "SE_F1") + scale_y_continuous(limits = c(0.5, 1.5))
+overtime_viz(ces_final, "SE_F1", "pid3") + scale_y_continuous(limits = c(0.5, 1.5))
+
+# Compare inc_additive with individual issue areas ==============================
+p_list <- area_diff_viz(ces_final, "inc_additive")
+pdf(here("fig", "inc_additive_diff_by_area.pdf"), width = 8, height = 6)
 print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
 dev.off()
 
-p_list <- area_diff_viz(ces_final, "incongruity_v2")
-pdf(here("fig", "incongruity_diff_by_area_v2.pdf"), width = 8, height = 6)
+p_list <- area_diff_viz(ces_final, "inc_additive_v2")
+pdf(here("fig", "inc_additive_diff_by_area_v2.pdf"), width = 8, height = 6)
 print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
 dev.off()
 
-p_list <- area_diff_viz(ces_final, "incongruity_pid")
-pdf(here("fig", "incongruity_pid_diff_by_area.pdf"), width = 8, height = 6)
+p_list <- area_diff_viz(ces_final, "inc_additive_pid")
+pdf(here("fig", "inc_additive_pid_diff_by_area.pdf"), width = 8, height = 6)
 print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
 dev.off()
 
-p_list <- area_diff_viz(ces_final, "incongruity_pid_v2")
-pdf(here("fig", "incongruity_pid_diff_by_area_v2.pdf"), width = 8, height = 6)
+p_list <- area_diff_viz(ces_final, "inc_additive_pid_v2")
+pdf(here("fig", "inc_additive_pid_diff_by_area_v2.pdf"), width = 8, height = 6)
 print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
 dev.off()
 
@@ -316,12 +317,7 @@ temp <- ces_final %>%
   )
 
 ## Align by issue areas to see over-time trends
-temp <- c(
-  "health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry",
-  "immigration_legal", "abortion_unconditional", "abortion_insurance",
-  "abortion_expenditure", "environment_emissions", "environment_renewable",
-  "environment_clean", "environment_efficiency", "minimum_wage"
-) %>%
+temp <- issue_areas %>%
   map(
     ~ {
       message("For ", .x, ":")
@@ -339,3 +335,77 @@ temp <- c(
       message("")
     }
   )
+
+temp <- issue_areas %>%
+  map(
+    ~ {
+      message("For ", .x, ":")
+      if (.x == "minimum_wage") {
+        ces_final[-1] %>%
+          map(
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+          )
+      } else {
+        ces_final %>%
+          map(
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+          )
+      }
+      message("")
+    }
+  )
+
+temp <- issue_areas %>%
+  map(
+    ~ {
+      message("For ", .x, ":")
+      if (.x == "minimum_wage") {
+        ces_final[-1] %>%
+          map(
+            function(x) {
+              x <- x %>% filter(pid3 == "Democrat")
+              pretty_condprob(x, .x, 0, "inc_additive", 0)
+              pretty_condprob(x, .x, 0, "inc_additive", 1)
+            }
+          )
+      } else {
+        ces_final %>%
+          map(
+            function(x) {
+              x <- x %>% filter(pid3 == "Democrat")
+              pretty_condprob(x, .x, 0, "inc_additive", 0)
+              pretty_condprob(x, .x, 0, "inc_additive", 1)
+            }
+          )
+      }
+      message("")
+    }
+  )
+
+temp <- issue_areas %>%
+  map(
+    ~ {
+      message("For ", .x, ":")
+      if (.x == "minimum_wage") {
+        ces_final[-1] %>%
+          map(
+            function(x) {
+              x <- x %>% filter(pid3 == "Republican")
+              pretty_condprob(x, .x, 1, "inc_additive", 0)
+              pretty_condprob(x, .x, 1, "inc_additive", 1)
+            }
+          )
+      } else {
+        ces_final %>%
+          map(
+            function(x) {
+              x <- x %>% filter(pid3 == "Republican")
+              pretty_condprob(x, .x, 1, "inc_additive", 0)
+              pretty_condprob(x, .x, 1, "inc_additive", 1)
+            }
+          )
+      }
+      message("")
+    }
+  )
+
