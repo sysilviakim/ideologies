@@ -161,39 +161,43 @@ ces_additive <- ces_additive %>%
   )
 
 # IRT ==========================================================================
+## MCMCpack too large data, use mirt
 ces_irt <- ces_additive %>%
-  imap(
-    ~ {
-      out <- .x %>%
-        select(
-          ID,
-          matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
-        ) %>%
-        na.omit() %>%
-        list(
-          data = na.omit(.),
-          irt = mirt(
-            na.omit(.[-1]), 1, itemtype = "Rasch", 
-            method = "EM", verbose = TRUE
-          )
-          ## MCMCpack version: (too large, can't execute)
-          ## conID <- xx$ID[which(xx$operational_score == 0)[[1]]]
-          ## libID <- xx$ID[which(xx$operational_score == 1)[[1]]]
-          ## MCMCirt1d(xx, theta.constraints = list(conID = "-", libID = "+"), verbose = 1000)
-        )
-      out$fscores <- fscores(out$irt, full.scores.SE = TRUE)
-      out$final <- 
-        bind_cols(
-          out$data,
-          as_tibble(out$fscores)
-        ) %>%
-        select(ID, F1, SE_F1, everything())
-      out$final <- left_join(out$final, .x, by = "ID")
-      return(out)
-    }
+  bind_rows(.id = "year") %>%
+  select(
+    ID, year,
+    matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
+  ) %>%
+  list(
+    data = na.omit(.),
+    irt = mirt(
+      na.omit(.[-c(1, 2)]), 1, itemtype = "Rasch",
+      method = "EM", verbose = TRUE
+    )
   )
 
-ces_final <- ces_irt %>% map("final")
+ces_irt$data %>%
+  group_by(year) %>% 
+  ## count the number of rows where all is zero
+  summarise(
+    full_dem = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 0),
+    full_rep = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 1)
+  )
+
+ces_irt$fscores <- fscores(ces_irt$irt, full.scores.SE = TRUE)
+ces_irt <- bind_cols(
+  ces_irt$data,
+  as_tibble(ces_irt$fscores)
+) %>%
+  select(ID, year, F1, SE_F1)
+
+## Final dataframe
+ces_final <- ces_additive %>%
+  imap(
+    ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
+      select(ID, year, F1, SE_F1, everything())
+  )
+  
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
@@ -245,8 +249,8 @@ print(p)
 dev.off()
 
 ## IRT -------------------------------------------------------------------------
-overtime_viz(ces_final, "SE_F1") + scale_y_continuous(limits = c(0.5, 1.5))
-overtime_viz(ces_final, "SE_F1", "pid3") + scale_y_continuous(limits = c(0.5, 1.5))
+overtime_viz(ces_final, "SE_F1") + scale_y_continuous(limits = c(0.5, 1))
+overtime_viz(ces_final, "SE_F1", "pid3") + scale_y_continuous(limits = c(0.5, 1))
 
 # Compare inc_additive with individual issue areas ==============================
 p_list <- area_diff_viz(ces_final, "inc_additive")
