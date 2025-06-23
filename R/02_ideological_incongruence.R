@@ -162,40 +162,64 @@ ces_additive <- ces_additive %>%
 
 # IRT ==========================================================================
 ## MCMCpack too large data, use mirt
+# ces_irt <- ces_additive %>%
+#   bind_rows(.id = "year") %>%
+#   select(
+#     ID, year,
+#     ## health, gun, immigration, abortion, environment
+#     matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
+#   ) %>%
+#   list(
+#     data = na.omit(.),
+#     irt = mirt(
+#       na.omit(.[-c(1, 2)]), 1, itemtype = "Rasch",
+#       method = "EM", verbose = TRUE
+#     )
+#   )
+
+## hierarchical
 ces_irt <- ces_additive %>%
   bind_rows(.id = "year") %>%
   select(
     ID, year,
     matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
-  ) %>%
-  list(
-    data = na.omit(.),
-    irt = mirt(
-      na.omit(.[-c(1, 2)]), 1, itemtype = "Rasch",
-      method = "EM", verbose = TRUE
-    )
   )
 
-ces_irt$data %>%
-  group_by(year) %>% 
-  ## count the number of rows where all is zero
-  summarise(
-    full_dem = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 0),
-    full_rep = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 1)
-  )
+temp <- ces_irt[-c(1, 2)]
+model <- '
+  # First order
+  Health = 1,
+  Gun = 2-3
+  Abortion = 4-6
+  Environment = 7-10
+  Immigration = 11
+  
+  # Second order
+  category = c(Health, Gun, Abortion, Environmen,t Immigration)
+'
+mod <- mirt.model(model)
+fit <- bfactor(temp, mod, itemtype = "2PL", QMC = TRUE)
+bfactor_fscores <- fscores(fit, full.scores.SE = TRUE, QMC = TRUE)
 
-ces_irt$fscores <- fscores(ces_irt$irt, full.scores.SE = TRUE)
+# ces_irt$data %>%
+#   group_by(year) %>% 
+#   ## count the number of rows where all is zero
+#   summarise(
+#     full_dem = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 0),
+#     full_rep = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 1)
+#   )
+
 ces_irt <- bind_cols(
-  ces_irt$data,
-  as_tibble(ces_irt$fscores)
+  ces_irt,
+  as_tibble(bfactor_fscores)
 ) %>%
-  select(ID, year, F1, SE_F1)
+  select(ID, year, G, SE_G)
 
 ## Final dataframe
 ces_final <- ces_additive %>%
   imap(
     ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
-      select(ID, year, F1, SE_F1, everything())
+      select(ID, year, G, SE_G, operational_score, everything()) 
   )
   
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
@@ -249,8 +273,8 @@ print(p)
 dev.off()
 
 ## IRT -------------------------------------------------------------------------
-overtime_viz(ces_final, "SE_F1") + scale_y_continuous(limits = c(0.5, 1))
-overtime_viz(ces_final, "SE_F1", "pid3") + scale_y_continuous(limits = c(0.5, 1))
+overtime_viz(ces_final, "SE_G") + scale_y_continuous(limits = c(0.25, 0.75))
+overtime_viz(ces_final, "SE_G", "pid3") + scale_y_continuous(limits = c(0.25, 0.75))
 
 # Compare inc_additive with individual issue areas ==============================
 p_list <- area_diff_viz(ces_final, "inc_additive")
