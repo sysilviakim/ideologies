@@ -181,7 +181,7 @@ ces_lca <- ces_final %>%
       ## na.omit
       na.omit() %>%
       mutate(across(health_repeal_aca:environment_efficiency, ~ .x + 1)) %>%
-      mutate(across(!symbolic, ~ as.integer(as.numeric(.x))))
+      mutate(across(health_repeal_aca:state, ~ as.integer(as.numeric(.x))))
   )
 
 lca_basic <- ces_lca %>%
@@ -283,6 +283,7 @@ pdf(here("fig", "inc_irt.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
+## Main plot
 p <- overtime_viz(ces_final, "SE_G", "pid2") + 
   scale_y_continuous(limits = c(0.3, 0.6))
 pdf(here("fig", "inc_irt_pid2.pdf"), width = 7, height = 4)
@@ -295,6 +296,9 @@ print(p)
 
 ## Operational vs. symbolic
 p <- overtime_viz(ces_lca, "inc_lca_basic")
+print(p)
+
+p <- overtime_viz(ces_lca, "inc_lca_basic", "pid2")
 print(p)
 
 p <- overtime_viz(ces_lca, "inc_lca_basic", "symbolic")
