@@ -17,6 +17,8 @@ library(stargazer)
 library(here)
 library(assertthat)
 library(mirt)
+library(hIRT)
+library(poLCA)
 
 ## Non-CRAN
 library(Kmisc)
@@ -25,7 +27,10 @@ library(Kmisc)
 pid3_color <- c(
   "Democrat" = "#67a9cf",
   "Republican" = "#b2182b",
-  "Independent" = "darkgray"
+  "Independent" = "darkgray",
+  ## Ideologies
+  "Liberal" = "#67a9cf",
+  "Conservative" = "#b2182b"
 )
 
 issue_areas <- c(
@@ -118,7 +123,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
       ) %>%
       mutate(year = as.numeric(gsub("yr", "", year))) %>%
       ggplot(., aes(x = year, y = !!as.name(var)))
-  } else if (subgroup == "pid3") {
+  } else if (subgroup %in% c("pid3", "pid2", "symbolic")) {
     p <- dl %>%
       map_dfr(
         ~ .x %>%
@@ -129,11 +134,12 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
           ),
         .id = "year"
       ) %>%
-      mutate(year = as.numeric(gsub("yr", "", year)))
+      mutate(year = as.numeric(gsub("yr", "", year))) %>%
+      filter(!is.na(!!as.name(subgroup)))
     if (grepl("pid", var)) {
       p <- p %>%
-        filter(pid3 != "Independent") %>%
-        mutate(pid3 = factor(pid3, levels = c("Democrat", "Republican")))
+        filter(!!as.name(subgroup) != "Independent") %>%
+        mutate(!!as.name(subgroup) := factor(pid3, levels = c("Democrat", "Republican")))
     }
     
     p <- p %>%
@@ -158,10 +164,8 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
     ) +
     geom_errorbar(
       aes(
-        ymin = !!as.name(var) - 
-          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n),
-        ymax = !!as.name(var) + 
-          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n)
+        ymin = !!as.name(var) - 1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n)),
+        ymax = !!as.name(var) + 1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n))
       ),
       width = 0.2
     ) +
@@ -184,7 +188,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
     scale_x_continuous(limits = c(2014, 2022), breaks = seq(2014, 2022, by = 2))
   
   if (!is.null(subgroup)) {
-    if (subgroup == "pid3") {
+    if (subgroup %in% c("pid3", "pid2", "symbolic")) {
       p <- p + 
         scale_color_manual(values = pid3_color) +
         scale_fill_manual(values = pid3_color) + 

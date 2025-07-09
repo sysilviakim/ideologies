@@ -86,99 +86,27 @@ ces_temp <- ces_succinct %>%
         ) %>%
         ## Create ID per survey
         mutate(ID = str_pad(row_number(), pad = "0", width = 5)) %>%
-        select(ID, everything())
+        select(ID, everything()) %>%
+        mutate(
+          health =
+            rowMeans(select(., matches("^health_")), na.rm = TRUE),
+          gun =
+            rowMeans(select(., matches("^gun_")), na.rm = TRUE),
+          immigration =
+            rowMeans(select(., matches("^immigration_")), na.rm = TRUE),
+          abortion =
+            rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
+          environment =
+            rowMeans(select(., matches("^environment_")), na.rm = TRUE)
+        )
       return(out)
     }
   )
 
-# Average per issue area =======================================================
-ces_additive <- ces_temp %>%
-  map(
-    ~ .x %>%
-      mutate(
-        health =
-          rowMeans(select(., matches("^health_")), na.rm = TRUE),
-        gun =
-          rowMeans(select(., matches("^gun_")), na.rm = TRUE),
-        immigration =
-          rowMeans(select(., matches("^immigration_")), na.rm = TRUE),
-        abortion =
-          rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
-        environment =
-          rowMeans(select(., matches("^environment_")), na.rm = TRUE)
-      )
-  )
-
-ces_additive %>%
-  map_dbl(~ mean(.$health, na.rm = TRUE))
-ces_additive %>%
-  map_dbl(~ mean(.$gun, na.rm = TRUE))
-ces_additive %>%
-  map_dbl(~ mean(.$immigration, na.rm = TRUE))
-ces_additive %>%
-  map_dbl(~ mean(.$abortion, na.rm = TRUE))
-ces_additive %>%
-  map_dbl(~ mean(.$environment, na.rm = TRUE))
-ces_additive[-1] %>%
-  map_dbl(~ mean(.$minimum_wage, na.rm = TRUE))
-
-# Define mismatch/incongruence based on additive index =========================
-ces_additive <- ces_additive %>%
-  map(
-    ~ .x %>%
-      mutate(
-        ## Additive
-        operational_score =
-          rowMeans(select(., matches(base_match)), na.rm = TRUE),
-        operational = case_when(
-          operational_score >= 0.5 ~ "Liberal",
-          operational_score < 0.5 ~ "Conservative"
-        ),
-        inc_additive = if_else(symbolic != operational, 1, 0),
-        inc_additive_pid = case_when(
-          operational_score >= 0.5 & pid3 == "Republican" |
-            operational_score < 0.5 & pid3 == "Democrat" ~ 1,
-          operational_score >= 0.5 & pid3 == "Democrat" |
-            operational_score < 0.5 & pid3 == "Republican" ~ 0
-        ),
-        ## Version 2 of additive that includes minimum wage
-        operational_score_v2 = rowMeans(
-          select(., matches(paste0(base_match, "|^minimum_wage"))),
-          na.rm = TRUE
-        ),
-        operational_v2 = case_when(
-          operational_score_v2 >= 0.5 ~ "Liberal",
-          operational_score_v2 < 0.5 ~ "Conservative"
-        ),
-        inc_additive_v2 = if_else(symbolic != operational_v2, 1, 0),
-        inc_additive_pid_v2 = case_when(
-          operational_score_v2 >= 0.5 & pid3 == "Republican" |
-            operational_score_v2 < 0.5 & pid3 == "Democrat" ~ 1,
-          operational_score_v2 >= 0.5 & pid3 == "Democrat" |
-            operational_score_v2 < 0.5 & pid3 == "Republican" ~ 0
-        )
-      )
-  )
-
 # IRT ==========================================================================
-## MCMCpack too large data, use mirt
-# ces_irt <- ces_additive %>%
-#   bind_rows(.id = "year") %>%
-#   select(
-#     ID, year,
-#     ## health, gun, immigration, abortion, environment
-#     matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
-#   ) %>%
-#   list(
-#     data = na.omit(.),
-#     irt = mirt(
-#       na.omit(.[-c(1, 2)]), 1, itemtype = "Rasch",
-#       method = "EM", verbose = TRUE
-#     )
-#   )
+## Full MCMCpack takes too long
 
-## hierarchical
-ces_irt <- ces_additive %>%
+ces_irt <- ces_temp %>%
   bind_rows(.id = "year") %>%
   select(
     ID, year,
@@ -195,19 +123,11 @@ model <- '
   Immigration = 11
   
   # Second order
-  category = c(Health, Gun, Abortion, Environmen,t Immigration)
+  category = c(Health, Gun, Abortion, Environment, Immigration)
 '
 mod <- mirt.model(model)
 fit <- bfactor(temp, mod, itemtype = "2PL", QMC = TRUE)
 bfactor_fscores <- fscores(fit, full.scores.SE = TRUE, QMC = TRUE)
-
-# ces_irt$data %>%
-#   group_by(year) %>% 
-#   ## count the number of rows where all is zero
-#   summarise(
-#     full_dem = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 0),
-#     full_rep = sum(rowSums(across(matches(paste0(issue_areas, collapse = "|")))) == 1)
-#   )
 
 ces_irt <- bind_cols(
   ces_irt,
@@ -216,86 +136,169 @@ ces_irt <- bind_cols(
   select(ID, year, G, SE_G)
 
 ## Final dataframe
-ces_final <- ces_additive %>%
+ces_final <- ces_temp %>%
   imap(
     ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
-      select(ID, year, G, SE_G, operational_score, everything()) 
+      select(ID, year, G, SE_G, everything()) 
   )
-  
+
+## Density
+p_list <- ces_final %>%
+  map(
+    ~ .x %>%
+      filter(!is.na(pid3)) %>%
+      ggplot(aes(x = G, color = pid3, fill = pid3)) + 
+      # geom_histogram(
+      #   aes(y = after_stat(density)), 
+      #   alpha = 0.3, 
+      #   position = "identity", 
+      #   bins = 30
+      # ) +
+      geom_density(alpha = 0.3) +
+      labs(
+        x = "IRT Scores for Operational Ideology",
+        y = "Density"
+      ) +
+      theme_minimal() +
+      scale_color_manual(values = pid3_color) + 
+      scale_fill_manual(values = pid3_color) + 
+      theme(legend.position = "bottom")
+  )
+
+# Latent class =================================================================
+ces_lca <- ces_final %>%
+  map(
+    ~ .x %>%
+      select(
+        health_repeal_aca, gun_ban_rifles, 
+        gun_concealed_carry, immigration_legal,
+        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        environment_emissions, environment_renewable, 
+        environment_clean, environment_efficiency,
+        pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
+        symbolic, pid2, pid3
+      ) %>%
+      ## na.omit
+      na.omit() %>%
+      mutate(across(health_repeal_aca:environment_efficiency, ~ .x + 1)) %>%
+      mutate(across(!symbolic, ~ as.integer(as.numeric(.x))))
+  )
+
+lca_basic <- ces_lca %>%
+  map(
+    ~ poLCA(
+      cbind(
+        health_repeal_aca, gun_ban_rifles, 
+        gun_concealed_carry, immigration_legal,
+        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        environment_emissions, environment_renewable, 
+        environment_clean, environment_efficiency
+      ) ~ 1,
+      data = .x,
+      nclass = 2
+    )
+  )
+
+lca_covariates <- ces_lca %>%
+  map(
+    ~ poLCA(
+      cbind(
+        health_repeal_aca, gun_ban_rifles, 
+        gun_concealed_carry, immigration_legal,
+        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        environment_emissions, environment_renewable, 
+        environment_clean, environment_efficiency
+      ) ~ 
+        pid7 + ideo7 + age + gender + educ + race + income + 
+        religion + newsint + state,
+      data = .x,
+      nclass = 2
+    )
+  )
+
+ces_lca <- ces_lca %>%
+  ## Paste predclass from both lca runs 
+  ## use mutate
+  imap(
+    ~ {
+      out <- .x %>%
+        mutate(
+          predclass_basic = lca_basic[[.y]]$predclass,
+          predclass_covariates = lca_covariates[[.y]]$predclass
+        ) %>%
+        mutate(across(health_repeal_aca:environment_efficiency, ~ .x - 1)) %>%
+        mutate(
+          clean = case_when(
+            rowSums(across(health_repeal_aca:environment_efficiency)) == 11 ~ 
+              "Liberal",
+            rowSums(across(health_repeal_aca:environment_efficiency)) == 0 ~
+              "Conservative"
+          )
+        )
+      
+      anchor_basic <- out %>%
+        filter(clean == "Liberal") %>% 
+        .$predclass_basic %>% 
+        .[[1]]
+      
+      anchor_covariates <- out %>%
+        filter(clean == "Liberal") %>% 
+        .$predclass_covariates %>% 
+        .[[1]]
+      
+      ## If clean == "Liberal" and predclass_basic == 1, then
+      ## create predbasic_label "Liberal"
+      ## Vice versa
+      
+      out <- out %>%
+        mutate(
+          operational_basic = case_when(
+            predclass_basic == anchor_basic ~ "Liberal",
+            predclass_basic != anchor_basic ~ "Conservative"
+          ),
+          operational_covariates = case_when(
+            predclass_covariates == anchor_covariates ~ "Liberal",
+            predclass_covariates != anchor_covariates ~ "Conservative"
+          ),
+          inc_lca_basic = case_when(
+            symbolic != operational_basic ~ 1,
+            symbolic == operational_basic ~ 0
+          ),
+          inc_lca_covariates = case_when(
+            symbolic != operational_covariates ~ 1,
+            symbolic == operational_covariates ~ 0
+          )
+        )
+    }
+  )
+
+save(ces_lca, file = here("data", "tidy", "ces_lca.Rda"))
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
-ces_final %>%
-  map_dbl(~ mean(.x$inc_additive, na.rm = TRUE))
-
-## Additives -------------------------------------------------------------------
-## Draw line plot of averages with 95% confidence interval and errorbar of p
-## Four versions
-p <- overtime_viz(ces_final, "inc_additive")
-pdf(here("fig", "inc_additive_over_time.pdf"), width = 4, height = 3)
+## Within operational ideology
+p <- overtime_viz(ces_final, "SE_G") + 
+  scale_y_continuous(limits = c(0.3, 0.6))
+pdf(here("fig", "inc_irt.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "inc_additive_v2")
-pdf(here("fig", "inc_additive_over_time_v2.pdf"), width = 4, height = 3)
+p <- overtime_viz(ces_final, "SE_G", "pid2") + 
+  scale_y_continuous(limits = c(0.3, 0.6))
+pdf(here("fig", "inc_irt_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "inc_additive_pid")
-pdf(here("fig", "inc_additive_pid_over_time.pdf"), width = 4, height = 3)
+p <- overtime_viz(ces_final, "SE_G", "symbolic") + 
+  scale_y_continuous(limits = c(0.3, 0.6))
 print(p)
-dev.off()
 
-p <- overtime_viz(ces_final, "inc_additive_pid_v2")
-pdf(here("fig", "inc_additive_pid_over_time_v2.pdf"), width = 4, height = 3)
+## Operational vs. symbolic
+p <- overtime_viz(ces_lca, "inc_lca_basic")
 print(p)
-dev.off()
 
-## Time trends by partisanship
-p <- overtime_viz(ces_final, "inc_additive", "pid3")
-pdf(here("fig", "inc_additive_over_time_by_pid3.pdf"), width = 4, height = 4)
+p <- overtime_viz(ces_lca, "inc_lca_basic", "symbolic")
 print(p)
-dev.off()
-
-p <- overtime_viz(ces_final, "inc_additive_v2", "pid3")
-pdf(here("fig", "inc_additive_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
-print(p)
-dev.off()
-
-p <- overtime_viz(ces_final, "inc_additive_pid", "pid3")
-pdf(here("fig", "inc_additive_pid_over_time_by_pid3.pdf"), width = 4, height = 4)
-print(p)
-dev.off()
-
-p <- overtime_viz(ces_final, "inc_additive_pid_v2", "pid3")
-pdf(here("fig", "inc_additive_pid_over_time_by_pid3_v2.pdf"), width = 4, height = 4)
-print(p)
-dev.off()
-
-## IRT -------------------------------------------------------------------------
-overtime_viz(ces_final, "SE_G") + scale_y_continuous(limits = c(0.25, 0.75))
-overtime_viz(ces_final, "SE_G", "pid3") + scale_y_continuous(limits = c(0.25, 0.75))
-
-# Compare inc_additive with individual issue areas ==============================
-p_list <- area_diff_viz(ces_final, "inc_additive")
-pdf(here("fig", "inc_additive_diff_by_area.pdf"), width = 8, height = 6)
-print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
-dev.off()
-
-p_list <- area_diff_viz(ces_final, "inc_additive_v2")
-pdf(here("fig", "inc_additive_diff_by_area_v2.pdf"), width = 8, height = 6)
-print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
-dev.off()
-
-p_list <- area_diff_viz(ces_final, "inc_additive_pid")
-pdf(here("fig", "inc_additive_pid_diff_by_area.pdf"), width = 8, height = 6)
-print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
-dev.off()
-
-p_list <- area_diff_viz(ces_final, "inc_additive_pid_v2")
-pdf(here("fig", "inc_additive_pid_diff_by_area_v2.pdf"), width = 8, height = 6)
-print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 3, ncol = 2))
-dev.off()
 
 # Conditional probabilities ====================================================
 ## Some interesting patterns
@@ -344,6 +347,28 @@ temp <- ces_final %>%
     }
   )
 
+temp <- ces_final %>%
+  imap(
+    ~ {
+      message(paste0("For year ", gsub("yr", "", .y), ": "))
+      pretty_condprob(.x, "health_repeal_aca", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "gun_ban_rifles", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "gun_concealed_carry", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "immigration_legal", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "abortion_unconditional", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "environment_emissions", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "environment_renewable", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "environment_clean", 0, "symbolic", "Conservative")
+      pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Conservative")
+      if (.y != "yr2014") {
+        pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Conservative")
+      }
+      message("")
+    }
+  )
+
 ## Align by issue areas to see over-time trends
 temp <- issue_areas %>%
   map(
@@ -371,12 +396,12 @@ temp <- issue_areas %>%
       if (.x == "minimum_wage") {
         ces_final[-1] %>%
           map(
-            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Conservative")
           )
       } else {
         ces_final %>%
           map(
-            function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
+            function(x) pretty_condprob(x, .x, 0, "symbolic", "Conservative")
           )
       }
       message("")
