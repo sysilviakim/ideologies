@@ -7,7 +7,7 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 assert_that(nrow(crosswalk) > 100)
 
-## File names by year, 2006--2022
+## File names by year, 2006--2024
 ces_list <- list(
   yr2006 = "cces_2006_common.dta",
   yr2008 = "cces_2008_common.dta",
@@ -17,11 +17,12 @@ ces_list <- list(
   yr2016 = "CCES16_Common_OUTPUT_Feb2018_VV.dta",
   yr2018 = "cces18_common_vv.dta",
   yr2020 = "CES20_Common_OUTPUT_vv.dta",
-  yr2022 = "CCES22_Common_OUTPUT_vv_topost.dta"
+  yr2022 = "CCES22_Common_OUTPUT_vv_topost.dta",
+  yr2024 = "CES24_Common.dta"
 )
 
 ## Is it worth pursuing all years available? Issues change
-## 2006--2022: none remains on issues
+## 2006--2024: none remains on issues
 crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
 
 ## Some issues to be merged before using complete.cases()
@@ -55,7 +56,7 @@ crosswalk <- bind_rows(
     )
 )
 
-## 2014--2022: last five elections, twelve issues
+## 2014--2024: last six elections, seven issues (+1 immigration = eight issues)
 indices <- crosswalk %>%
   select(-matches("06|08|10|12"), -questions, -merge) %>%
   ## filter(!(category %in% c("Demographics", "Politics", "Participation"))) %>%
@@ -129,12 +130,12 @@ ces_succinct <- ces_data %>%
         abortion_unconditional = crosswalk %>%
           filter(variable == "Unconditionally allow abortion") %>%
           .[[.y]],
-        abortion_insurance = crosswalk %>%
-          filter(variable == "Coverage of abortion in insurance plan") %>%
-          .[[.y]],
-        abortion_expenditure = crosswalk %>%
-          filter(variable == "Expenditure of funds for abortion") %>%
-          .[[.y]],
+        #abortion_insurance = crosswalk %>%
+        #  filter(variable == "Coverage of abortion in insurance plan") %>%
+        #  .[[.y]],
+        #abortion_expenditure = crosswalk %>%
+        #  filter(variable == "Expenditure of funds for abortion") %>%
+        #  .[[.y]],
         environment_emissions = crosswalk %>%
           filter(variable == "Regulate carbon dioxide emissions") %>%
           .[[.y]],
@@ -144,9 +145,9 @@ ces_succinct <- ces_data %>%
         environment_clean = crosswalk %>%
           filter(variable == "Clean Air act & Clean Water Act") %>%
           .[[.y]],
-        environment_efficiency = crosswalk %>%
-          filter(variable == "Average fuel efficiency for cars") %>%
-          .[[.y]],
+        #environment_efficiency = crosswalk %>%
+        #  filter(variable == "Average fuel efficiency for cars") %>%
+        #  .[[.y]],
         participation_turnout = crosswalk %>%
           filter(variable == "General election turnout") %>%
           .[[.y]],
@@ -166,8 +167,8 @@ ces_succinct <- ces_data %>%
           filter(variable == "Money donate") %>%
           .[[.y]],
         ## Extra, not complete.cases
-        minimum_wage = if (.y != "yr2014") {
-          crosswalk %>% filter(variable == "Raise minimum wage") %>% .[[.y]]
+        minimum_wage = if (!.y %in% c("yr2014", "yr2024")) {
+          crosswalk %>%  filter(variable == "Raise minimum wage") %>% .[[.y]]
         } else {
           NULL
         }
