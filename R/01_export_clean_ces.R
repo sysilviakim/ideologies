@@ -130,10 +130,10 @@ ces_succinct <- ces_data %>%
         abortion_unconditional = crosswalk %>%
           filter(variable == "Unconditionally allow abortion") %>%
           .[[.y]],
-        #abortion_insurance = crosswalk %>%
+        # abortion_insurance = crosswalk %>%
         #  filter(variable == "Coverage of abortion in insurance plan") %>%
         #  .[[.y]],
-        #abortion_expenditure = crosswalk %>%
+        # abortion_expenditure = crosswalk %>%
         #  filter(variable == "Expenditure of funds for abortion") %>%
         #  .[[.y]],
         environment_emissions = crosswalk %>%
@@ -145,7 +145,7 @@ ces_succinct <- ces_data %>%
         environment_clean = crosswalk %>%
           filter(variable == "Clean Air act & Clean Water Act") %>%
           .[[.y]],
-        #environment_efficiency = crosswalk %>%
+        # environment_efficiency = crosswalk %>%
         #  filter(variable == "Average fuel efficiency for cars") %>%
         #  .[[.y]],
         participation_turnout = crosswalk %>%
@@ -187,27 +187,27 @@ ces_succinct <- ces_data %>%
 ## i.e., does a "1" in CC22_332a equal a "1" in CC18_321a?
 ## Otherwise, recode so that it's unified
 
-ces_succinct$yr2018 <- ces_succinct$yr2018 %>%
-  mutate(
-    ## CC18_415b
-    ## Raise the average fuel efficiency for all cars and trucks in the US
-    ## 2018 version: Lower the required fuel efficiency
-    ## for the average automobile from 35 mpg to 25 mpg
-    environment_efficiency =
-      if_else(environment_efficiency == 1, 2, 1)
-    ## CC18_320a
-    ## Prohibit state and local governments from publishing the 
-    ## names and addresses of all gun owners
-    ## 2018 version: Background checks for all sales, 
-    ## including at gun shows and over the Internet
-    # gun_background_check =
-    #   if_else(gun_background_check == 1, 2, 1)
-  )
-
-assert_that(
-  sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) ==
-    sum(ces_data$yr2018$CC18_415b == 2, na.rm = TRUE)
-)
+# ces_succinct$yr2018 <- ces_succinct$yr2018 %>%
+#   mutate(
+#     ## CC18_415b
+#     ## Raise the average fuel efficiency for all cars and trucks in the US
+#     ## 2018 version: Lower the required fuel efficiency
+#     ## for the average automobile from 35 mpg to 25 mpg
+#     environment_efficiency =
+#       if_else(environment_efficiency == 1, 2, 1)
+#     ## CC18_320a
+#     ## Prohibit state and local governments from publishing the 
+#     ## names and addresses of all gun owners
+#     ## 2018 version: Background checks for all sales, 
+#     ## including at gun shows and over the Internet
+#     # gun_background_check =
+#     #   if_else(gun_background_check == 1, 2, 1)
+#   )
+# 
+# assert_that(
+#   sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) ==
+#     sum(ces_data$yr2018$CC18_415b == 2, na.rm = TRUE)
+# )
 
 ## Try this for all years to detect immediately weird cases
 ## Most issues are consistently 1 = Yes/Support, 2 = No/Oppose
