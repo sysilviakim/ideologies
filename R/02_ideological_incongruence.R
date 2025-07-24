@@ -6,7 +6,6 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
   clean_names()
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 base_match <- "^health$|^gun$|^immigration$|^abortion$|^environment$"
-## load(here("data", "tidy", "ces_final.Rda"))
 
 # Is supporting/opposing this issue
 # Dem/liberal leaning or Rep/conservative leaning? =============================
@@ -36,13 +35,13 @@ ces_temp <- ces_succinct %>%
             abortion_unconditional == "Support", "Dem", "Rep"
           ),
           ## Allow employers to decline coverage of abortions in insurance
-          abortion_insurance = if_else(
-            abortion_insurance == "Support", "Rep", "Dem"
-          ),
+          # abortion_insurance = if_else(
+          #   abortion_insurance == "Support", "Rep", "Dem"
+          # ),
           ## Prohibit the expenditure of funds by federal law for any abortion
-          abortion_expenditure = if_else(
-            abortion_expenditure == "Support", "Rep", "Dem"
-          ),
+          # abortion_expenditure = if_else(
+          #   abortion_expenditure == "Support", "Rep", "Dem"
+          # ),
           ## Regulate carbon dioxide emissions
           environment_emissions = if_else(
             environment_emissions == "Support", "Dem", "Rep"
@@ -54,22 +53,22 @@ ces_temp <- ces_succinct %>%
           ## Strengthen the EPA's enforcement of the Clean Air Act/Clean Water Act
           environment_clean = if_else(
             environment_clean == "Support", "Dem", "Rep"
-          ),
-          ## Raise the average fuel efficiency for all cars/trucks
-          environment_efficiency = if_else(
-            environment_efficiency == "Support", "Dem", "Rep"
           )
+          ## Raise the average fuel efficiency for all cars/trucks
+          # environment_efficiency = if_else(
+          #   environment_efficiency == "Support", "Dem", "Rep"
+          # )
         )
 
-      if (.y != "yr2014") {
-        out <- out %>%
-          mutate(
-            ## Raise minimum wage
-            minimum_wage = if_else(
-              minimum_wage == "Support", "Dem", "Rep"
-            )
-          )
-      }
+      # if (.y != "yr2014") {
+      #   out <- out %>%
+      #     mutate(
+      #       ## Raise minimum wage
+      #       minimum_wage = if_else(
+      #         minimum_wage == "Support", "Dem", "Rep"
+      #       )
+      #     )
+      # }
 
       out <- out %>%
         ## Now turn Dem to 1 and Rep to 0
@@ -105,7 +104,6 @@ ces_temp <- ces_succinct %>%
 
 # IRT ==========================================================================
 ## Full MCMCpack takes too long
-
 ces_irt <- ces_temp %>%
   bind_rows(.id = "year") %>%
   select(
@@ -114,13 +112,24 @@ ces_irt <- ces_temp %>%
   )
 
 temp <- ces_irt[-c(1, 2)]
+# model <- '
+#   # First order
+#   Health = 1,
+#   Gun = 2-3
+#   Abortion = 4-6
+#   Environment = 7-10
+#   Immigration = 11
+#   
+#   # Second order
+#   category = c(Health, Gun, Abortion, Environment, Immigration)
+# '
 model <- '
   # First order
   Health = 1,
   Gun = 2-3
-  Abortion = 4-6
-  Environment = 7-10
-  Immigration = 11
+  Abortion = 4
+  Environment = 5-7
+  Immigration = 8
   
   # Second order
   category = c(Health, Gun, Abortion, Environment, Immigration)
@@ -148,13 +157,13 @@ p_list <- ces_final %>%
     ~ .x %>%
       filter(!is.na(pid3)) %>%
       ggplot(aes(x = G, color = pid3, fill = pid3)) + 
-      # geom_histogram(
-      #   aes(y = after_stat(density)), 
-      #   alpha = 0.3, 
-      #   position = "identity", 
-      #   bins = 30
-      # ) +
-      geom_density(alpha = 0.3) +
+      geom_histogram(
+        aes(y = after_stat(density)),
+        alpha = 0.3,
+        position = "identity",
+        bins = 30
+      ) +
+      # geom_density(alpha = 0.3) +
       labs(
         x = "IRT Scores for Operational Ideology",
         y = "Density"
@@ -172,15 +181,15 @@ ces_lca <- ces_final %>%
       select(
         health_repeal_aca, gun_ban_rifles, 
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
         environment_emissions, environment_renewable, 
-        environment_clean, environment_efficiency,
+        environment_clean, ## environment_efficiency,
         pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
         symbolic, pid2, pid3
       ) %>%
       ## na.omit
       na.omit() %>%
-      mutate(across(health_repeal_aca:environment_efficiency, ~ .x + 1)) %>%
+      mutate(across(health_repeal_aca:environment_clean, ~ .x + 1)) %>%
       mutate(across(health_repeal_aca:state, ~ as.integer(as.numeric(.x))))
   )
 
@@ -190,9 +199,9 @@ lca_basic <- ces_lca %>%
       cbind(
         health_repeal_aca, gun_ban_rifles, 
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
         environment_emissions, environment_renewable, 
-        environment_clean, environment_efficiency
+        environment_clean ## , environment_efficiency
       ) ~ 1,
       data = .x,
       nclass = 2
@@ -205,11 +214,12 @@ lca_covariates <- ces_lca %>%
       cbind(
         health_repeal_aca, gun_ban_rifles, 
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, abortion_insurance, abortion_expenditure, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
         environment_emissions, environment_renewable, 
-        environment_clean, environment_efficiency
+        environment_clean ## , environment_efficiency
       ) ~ 
-        pid7 + ideo7 + age + gender + educ + race + income + 
+        ## pid7?
+        age + gender + educ + race + income + 
         religion + newsint + state,
       data = .x,
       nclass = 2
@@ -226,12 +236,12 @@ ces_lca <- ces_lca %>%
           predclass_basic = lca_basic[[.y]]$predclass,
           predclass_covariates = lca_covariates[[.y]]$predclass
         ) %>%
-        mutate(across(health_repeal_aca:environment_efficiency, ~ .x - 1)) %>%
+        mutate(across(health_repeal_aca:environment_clean, ~ .x - 1)) %>%
         mutate(
           clean = case_when(
-            rowSums(across(health_repeal_aca:environment_efficiency)) == 11 ~ 
+            rowSums(across(health_repeal_aca:environment_clean)) == 8 ~ ## 11
               "Liberal",
-            rowSums(across(health_repeal_aca:environment_efficiency)) == 0 ~
+            rowSums(across(health_repeal_aca:environment_clean)) == 0 ~
               "Conservative"
           )
         )
@@ -290,19 +300,26 @@ pdf(here("fig", "inc_irt_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "SE_G", "symbolic") + 
-  scale_y_continuous(limits = c(0.3, 0.6))
-print(p)
-
 ## Operational vs. symbolic
 p <- overtime_viz(ces_lca, "inc_lca_basic")
+pdf(here("fig", "inc_lca_basic.pdf"), width = 7, height = 4)
 print(p)
+dev.off()
 
 p <- overtime_viz(ces_lca, "inc_lca_basic", "pid2")
+pdf(here("fig", "inc_lca_basic_pid2.pdf"), width = 7, height = 4)
 print(p)
+dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_basic", "symbolic")
+p <- overtime_viz(ces_lca, "inc_lca_covariates")
+pdf(here("fig", "inc_lca_covariates.pdf"), width = 7, height = 4)
 print(p)
+dev.off()
+
+p <- overtime_viz(ces_lca, "inc_lca_covariates", "pid2")
+pdf(here("fig", "inc_lca_covariates_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
 
 # Conditional probabilities ====================================================
 ## Some interesting patterns
@@ -318,12 +335,12 @@ ces_final %>%
           gun = mean(gun, na.rm = TRUE),
           immigration = mean(immigration, na.rm = TRUE),
           abortion = mean(abortion, na.rm = TRUE),
-          environment = mean(environment, na.rm = TRUE),
-          minimum_wage = if (any("minimum_wage" %in% names(.x))) {
-            mean(minimum_wage, na.rm = TRUE)
-          } else {
-            NA
-          }
+          environment = mean(environment, na.rm = TRUE)
+          # minimum_wage = if (any("minimum_wage" %in% names(.x))) {
+          #   mean(minimum_wage, na.rm = TRUE)
+          # } else {
+          #   NA
+          # }
         )
     }
   )
@@ -338,15 +355,15 @@ temp <- ces_final %>%
       pretty_condprob(.x, "gun_concealed_carry", 0, "symbolic", "Liberal")
       pretty_condprob(.x, "immigration_legal", 0, "symbolic", "Liberal")
       pretty_condprob(.x, "abortion_unconditional", 0, "symbolic", "Liberal")
-      pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Liberal")
-      pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Liberal")
+      ## pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Liberal")
+      ## pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Liberal")
       pretty_condprob(.x, "environment_emissions", 0, "symbolic", "Liberal")
       pretty_condprob(.x, "environment_renewable", 0, "symbolic", "Liberal")
       pretty_condprob(.x, "environment_clean", 0, "symbolic", "Liberal")
-      pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Liberal")
-      if (.y != "yr2014") {
-        pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Liberal")
-      }
+      ## pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Liberal")
+      # if (.y != "yr2014") {
+      #   pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Liberal")
+      # }
       message("")
     }
   )
@@ -360,20 +377,24 @@ temp <- ces_final %>%
       pretty_condprob(.x, "gun_concealed_carry", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "immigration_legal", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "abortion_unconditional", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Conservative")
+      ## pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Conservative")
+      ## pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "environment_emissions", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "environment_renewable", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "environment_clean", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Conservative")
-      if (.y != "yr2014") {
-        pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Conservative")
-      }
+      ## pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Conservative")
+      # if (.y != "yr2014") {
+      #   pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Conservative")
+      # }
       message("")
     }
   )
 
 ## Align by issue areas to see over-time trends
+issue_areas <- setdiff(
+  issue_areas,
+  c("mininum_wage", "abortion_insurance", "abortion_expenditure", "environment_efficiency")
+)
 temp <- issue_areas %>%
   map(
     ~ {

@@ -185,7 +185,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
     theme_bw() + 
     theme_minimal() + 
-    scale_x_continuous(limits = c(2014, 2022), breaks = seq(2014, 2022, by = 2))
+    scale_x_continuous(limits = c(2014, 2024), breaks = seq(2014, 2024, by = 2))
   
   if (!is.null(subgroup)) {
     if (subgroup %in% c("pid3", "pid2", "symbolic")) {
