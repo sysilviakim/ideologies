@@ -185,7 +185,7 @@ ces_lca <- ces_final %>%
         environment_emissions, environment_renewable, 
         environment_clean, ## environment_efficiency,
         pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
-        symbolic, pid2, pid3
+        symbolic, pid3 ## No pid2; otherwise, Independents all dropped
       ) %>%
       ## na.omit
       na.omit() %>%
@@ -277,6 +277,12 @@ ces_lca <- ces_lca %>%
           inc_lca_covariates = case_when(
             symbolic != operational_covariates ~ 1,
             symbolic == operational_covariates ~ 0
+          ),
+          pid2 = case_when(
+            ## grepl("Democrat", pid7) ~ "Democrat",
+            pid7 %in% c(1, 2, 3) ~ "Democrat",
+            ## grepl("Republican", pid7) ~ "Republican"
+            pid7 %in% c(5, 6, 7) ~ "Republican"
           )
         )
     }
@@ -400,7 +406,7 @@ temp <- issue_areas %>%
     ~ {
       message("For ", .x, ":")
       if (.x == "minimum_wage") {
-        ces_final[-1] %>%
+        ces_final[-c(1, 6)] %>%
           map(
             function(x) pretty_condprob(x, .x, 0, "symbolic", "Liberal")
           )
@@ -419,7 +425,7 @@ temp <- issue_areas %>%
     ~ {
       message("For ", .x, ":")
       if (.x == "minimum_wage") {
-        ces_final[-1] %>%
+        ces_final[-c(1, 6)] %>%
           map(
             function(x) pretty_condprob(x, .x, 0, "symbolic", "Conservative")
           )
@@ -432,58 +438,3 @@ temp <- issue_areas %>%
       message("")
     }
   )
-
-temp <- issue_areas %>%
-  map(
-    ~ {
-      message("For ", .x, ":")
-      if (.x == "minimum_wage") {
-        ces_final[-1] %>%
-          map(
-            function(x) {
-              x <- x %>% filter(pid3 == "Democrat")
-              pretty_condprob(x, .x, 0, "inc_additive", 0)
-              pretty_condprob(x, .x, 0, "inc_additive", 1)
-            }
-          )
-      } else {
-        ces_final %>%
-          map(
-            function(x) {
-              x <- x %>% filter(pid3 == "Democrat")
-              pretty_condprob(x, .x, 0, "inc_additive", 0)
-              pretty_condprob(x, .x, 0, "inc_additive", 1)
-            }
-          )
-      }
-      message("")
-    }
-  )
-
-temp <- issue_areas %>%
-  map(
-    ~ {
-      message("For ", .x, ":")
-      if (.x == "minimum_wage") {
-        ces_final[-1] %>%
-          map(
-            function(x) {
-              x <- x %>% filter(pid3 == "Republican")
-              pretty_condprob(x, .x, 1, "inc_additive", 0)
-              pretty_condprob(x, .x, 1, "inc_additive", 1)
-            }
-          )
-      } else {
-        ces_final %>%
-          map(
-            function(x) {
-              x <- x %>% filter(pid3 == "Republican")
-              pretty_condprob(x, .x, 1, "inc_additive", 0)
-              pretty_condprob(x, .x, 1, "inc_additive", 1)
-            }
-          )
-      }
-      message("")
-    }
-  )
-
