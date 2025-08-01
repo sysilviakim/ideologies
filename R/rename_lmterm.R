@@ -1,7 +1,7 @@
 rename_lmterm <- function(df) {
   df %>%
     mutate(term = case_when(
-      term == "G" ~ "Incongruity within Operational Ideology",
+      term == "inc_op_sd" ~ "Incongruity within Operational Ideology",
       term == "inc_lca_basic" ~ "Incongruity between Operational and Symbolic Ideology",
       term == "pid3Republican" ~ "Republican",
       term == "pid3Democrat" ~ "Democrat",

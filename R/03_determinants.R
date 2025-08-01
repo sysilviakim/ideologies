@@ -8,16 +8,16 @@ names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 
 # Descriptives =================================================================
 ## Roughly 16-20% regardless of partisan affiliation ---------------------------
-ces_final %>%
-  map(~ round(prop.table(table(.x$incongruity)), digits = 2))
-
-ces_final %>%
-  map(~ round(prop.table(table(.x$incongruity, .x$pid3)), digits = 2))
-
+#ces_final %>%
+#  map(~ round(prop.table(table(.x$incongruity)), digits = 2))
+#
+#ces_final %>%
+#  map(~ round(prop.table(table(.x$incongruity, .x$pid3)), digits = 2))
+#
 ## Conditional probability statements by partisanship? -------------------------
-temp <- ces_final %>%
-  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Democrat"))
-
+#temp <- ces_final %>%
+#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Democrat"))
+#
 ## Note that these percentages take NA into account!
 # Cond. on pid3 == Democrat, Pr(incongruity == 1) is 12.6%
 # Cond. on pid3 == Democrat, Pr(incongruity == 1) is 12.9%
@@ -25,8 +25,8 @@ temp <- ces_final %>%
 # Cond. on pid3 == Democrat, Pr(incongruity == 1) is 7.3%
 # Cond. on pid3 == Democrat, Pr(incongruity == 1) is 8.8%
 
-temp <- ces_final %>%
-  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Republican"))
+#temp <- ces_final %>%
+#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Republican"))
 
 ## Note that these percentages take NA into account!
 # Cond. on pid3 == Republican, Pr(incongruity == 1) is 14%
@@ -35,8 +35,8 @@ temp <- ces_final %>%
 # Cond. on pid3 == Republican, Pr(incongruity == 1) is 16.9%
 # Cond. on pid3 == Republican, Pr(incongruity == 1) is 19.1%
 
-temp <- ces_final %>%
-  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Independent"))
+#temp <- ces_final %>%
+#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Independent"))
 # Cond. on pid3 == Independent, Pr(incongruity == 1) is 12.9%
 # Cond. on pid3 == Independent, Pr(incongruity == 1) is 11.2%
 # Cond. on pid3 == Independent, Pr(incongruity == 1) is 12.5%
@@ -47,16 +47,51 @@ temp <- ces_final %>%
 ## No evidence to reject the null in 2014: p-value = 0.2478
 ## In all other years, Republicans are more likely to be incongruent via
 ## a simple t-test (when other variables are accounted for, 2014 also)
-ces_final %>%
-  map(~ .x %>% filter(pid3 != "Independent")) %>%
-  map(~ t.test(.x$incongruity ~ .x$pid3))
+#ces_final %>%
+#  map(~ .x %>% filter(pid3 != "Independent")) %>%
+#  map(~ t.test(.x$incongruity ~ .x$pid3))
 
 # What determines incongruity? =================================================
+## Measuring with-in operational incongruence-----------------------------------
+# # Scores of each issue sector
+bfactor_fscores_full <- fscores(fit, full.scores.SE = TRUE, QMC = TRUE)
+issue_scores <- bfactor_fscores_full[, c("S1", "S2", "S3", "S4", "S5")]
+
+# Standard deviation of issue scores
+inc_op_sd_vec <- apply(issue_scores, 1, sd, na.rm = TRUE)
+
+# add inc_op_sd to ces_final
+bfactor_scores <- as_tibble(bfactor_fscores_full) %>%
+  select(-G, -SE_G) 
+
+ces_irt <- bind_cols(
+  ces_irt,
+  bfactor_scores,
+  inc_op_sd = inc_op_sd_vec
+) %>%
+  select(ID, year, G, SE_G, inc_op_sd)
+
+ces_final <- ces_temp %>%
+  imap(
+    ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
+      select(ID, year, G, SE_G, inc_op_sd, everything())
+  )
+
+## Final data including G, SE_G, inc_lca_basic, and inc_op_sd
+ces_final <- ces_final %>%
+  map(~ .x %>%
+        mutate(ID = as.integer(ID))
+  )
+ces_final <- map2(
+  ces_final, ces_lca,
+  ~ left_join(.x, .y %>% select(ID, inc_lca_basic), by = "ID")
+)
+
 ## With-in operational ideology-------------------------------------------------
 lm_opr_inc <- ces_final  %>%
   map(
     ~ lm(
-      G ~ pid3 +
+      inc_op_sd ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
       data = .x  ))
@@ -185,27 +220,136 @@ ggsave(here("fig", "coefplot_opr_determinants.pdf"),
        width = 7.5, height = 5,
        device = cairo_pdf
 )
-
-
-## Symbolic-Operational---------------------------------------------------------
-load(here("data", "tidy", "ces_final.Rda"))
-load(here("data", "tidy", "ces_lca.Rda"))
-
-ces_final <- ces_final %>%
-  map(~ .x %>%
-        mutate(ID = as.numeric(ID))
-      )
-ces_lca <- ces_lca %>%
-  map(~ .x %>%
-        mutate(ID = as.numeric(ID))
+## ??SE_G?-----------------
+lm_opr_inc2 <- ces_final  %>%
+  map(
+    ~ lm(
+      SE_G ~ pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data = .x  ))
+lm_opr_inc2 %>% map(summary)
+lm_opr_inc2 <- lm_opr_inc2 %>%
+  imap(
+    ~ {
+      names(.x$coefficients) <-
+        tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      return(.x)
+    }
+  ) %>%
+  imap(
+    ~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+    )
   )
 
-ces_final <- map2(
-  ces_final, ces_lca,
-  ~ left_join(.x, .y %>% select(ID, inc_lca_basic), by = "ID")
+stargazer(
+  lm_opr_inc %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Within-operational ideological Incongruity: SE_G",
+  ## skip dep.var.labels
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant", "Strong partisan"),
+  digits = 3,
+  float = FALSE,
+  ## res. std. error and f-stat omit
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  out = here("tab", "lm_oprSEG_determinants.tex")
 )
 
-## incongruity ~ partisanship
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_opr_inc2,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Determinants of Within-Operational Ideological Incongruity:SE_G",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom"
+  )
+
+ggsave(here("fig", "coefplot_oprSE_G_determinants.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+## Symbolic-Operational---------------------------------------------------------
 lm_lca_inc <- ces_final  %>%
   map(
     ~ lm(
@@ -348,7 +492,7 @@ ggsave(here("fig", "coefplot_lca_determinants.pdf"),
 lm_opr_turnout <- ces_final %>%
   map(
     ~ lm(
-      participation_turnout ~ G * pid3 +
+      participation_turnout ~ inc_op_sd * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
       data = .x %>%
@@ -392,8 +536,8 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = c(
-    c("(Intercept)", "G", "Republican", "Independent"),
-    "G x Republican", "G x Independent"
+    c("(Intercept)", "inc_op_sd", "Republican", "Independent"),
+    "inc_op_sd x Republican", "inc_op_sd x Independent"
   ),
   out = here("tab", "lm_opr_turnout.tex")
 )
@@ -638,7 +782,7 @@ ggsave(here("fig", "coefplot_lca_turnout.pdf"),
 lm_opr_donate <- ces_final %>%
   map(
     ~ lm(
-      participation_donate ~ G * pid3 +
+      participation_donate ~ inc_op_sd * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
       data = .x %>%
@@ -682,8 +826,8 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = c(
-    c("(Intercept)", "G", "Republican", "Independent"),
-    "G x Republican", "G x Independent"
+    c("(Intercept)", "inc_op_sd", "Republican", "Independent"),
+    "inc_op_sd x Republican", "inc_op_sd x Independent"
   ),
   out = here("tab", "lm_opr_donation.tex")
 )
@@ -920,9 +1064,9 @@ ggsave(here("fig", "coefplot_lca_donation.pdf"),
        device = cairo_pdf
 )
 
-
 ## (3) Vote Choice -------------------------------------------------------------
 ## Using presidential election response
+
 
 ### Within_operational ideological incongruity and Vote Choice------------------
 ### Sym-Opr ideological incongruity and Vote Choice-----------------------------

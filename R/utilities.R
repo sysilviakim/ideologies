@@ -19,6 +19,8 @@ library(assertthat)
 library(mirt)
 library(hIRT)
 library(poLCA)
+library(broom)
+library(showtext)
 
 ## Non-CRAN
 library(Kmisc)
