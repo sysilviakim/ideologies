@@ -184,7 +184,7 @@ ces_lca <- ces_final %>%
         abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
         environment_emissions, environment_renewable, 
         environment_clean, ## environment_efficiency,
-        pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
+        ID, pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
         symbolic, pid3 ## No pid2; otherwise, Independents all dropped
       ) %>%
       ## na.omit

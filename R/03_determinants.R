@@ -1,5 +1,5 @@
 source(here::here("R", "utilities.R"))
-
+source(here::here("R", "rename_lmterm.R"))
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
 crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
@@ -52,19 +52,16 @@ ces_final %>%
   map(~ t.test(.x$incongruity ~ .x$pid3))
 
 # What determines incongruity? =================================================
-lm_incongruity <- ces_final %>%
+## With-in operational ideology-------------------------------------------------
+lm_opr_inc <- ces_final  %>%
   map(
     ~ lm(
-      incongruity ~ pid3 +
+      G ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x ## %>%
-      ## 437 entries from 2022
-      ## filter(gender != "Other")
-    )
-  )
-lm_incongruity %>% map(summary)
-lm_incongruity <- lm_incongruity %>%
+      data = .x  ))
+lm_opr_inc %>% map(summary)
+lm_opr_inc <- lm_opr_inc %>%
   imap(
     ~ {
       names(.x$coefficients) <-
@@ -82,9 +79,9 @@ lm_incongruity <- lm_incongruity %>%
   )
 
 stargazer(
-  lm_incongruity %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022"),
-  dep.var.caption = "Incongruity",
+  lm_opr_inc %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Within-operational ideological Incongruity",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
   omit = c("^state", "Constant", "Strong partisan"),
@@ -96,17 +93,262 @@ stargazer(
   star.cutoffs = c(0.05, 0.01, 0.001),
   header = FALSE,
   no.space = TRUE,
-  out = here("tab", "lm_incongruity.tex")
+  out = here("tab", "lm_opr_determinants.tex")
 )
+
+## Coefficient plot
+font_add(family = "Times New Roman", regular = "times.ttf")
+showtext_auto()
+
+coef_plot_data <- imap_dfr(
+  lm_opr_inc,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Determinants of Within-Operational Ideological Incongruity",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom"
+  )
+
+ggsave(here("fig", "coefplot_opr_determinants.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
+
+## Symbolic-Operational---------------------------------------------------------
+load(here("data", "tidy", "ces_final.Rda"))
+load(here("data", "tidy", "ces_lca.Rda"))
+
+ces_final <- ces_final %>%
+  map(~ .x %>%
+        mutate(ID = as.numeric(ID))
+      )
+ces_lca <- ces_lca %>%
+  map(~ .x %>%
+        mutate(ID = as.numeric(ID))
+  )
+
+ces_final <- map2(
+  ces_final, ces_lca,
+  ~ left_join(.x, .y %>% select(ID, inc_lca_basic), by = "ID")
+)
+
+## incongruity ~ partisanship
+lm_lca_inc <- ces_final  %>%
+  map(
+    ~ lm(
+      inc_lca_basic ~ pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data = .x ## %>%
+      ## 437 entries from 2022
+      ## filter(gender != "Other")
+    )
+  )
+lm_lca_inc %>% map(summary)
+lm_lca_inc <- lm_lca_inc %>%
+  imap(
+    ~ {
+      names(.x$coefficients) <-
+        tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      return(.x)
+    }
+  ) %>%
+  imap(
+    ~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+    )
+  )
+
+stargazer(
+  lm_lca_inc %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "ICA Incongruity",
+  ## skip dep.var.labels
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant", "Strong partisan"),
+  digits = 3,
+  float = FALSE,
+  ## res. std. error and f-stat omit
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  out = here("tab", "lm_lca_determinants.tex")
+)
+
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_lca_inc,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Determinants of Symbolic-Operational Ideological Incongruity",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom"
+  )
+
+ggsave(here("fig", "coefplot_lca_determinants.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
 
 # Does incongruity affect participation? =======================================
 ## (1) Turnout -----------------------------------------------------------------
-## Mixed results on the interaction term; mostly non-significant except for 2020
-## Incongruity itself matters in all years
-lm_turnout <- ces_final %>%
+## Two different incongruities have a different impact: opr(+), sym-opr(-)
+### Within_operational ideological incongruity and Turnout----------------------
+lm_opr_turnout <- ces_final %>%
   map(
     ~ lm(
-      participation_turnout ~ incongruity * pid3 +
+      participation_turnout ~ G * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
       data = .x %>%
@@ -118,8 +360,8 @@ lm_turnout <- ces_final %>%
         )
     )
   )
-lm_turnout %>% map(summary)
-lm_turnout <- lm_turnout %>%
+lm_opr_turnout %>% map(summary)
+lm_opr_turnout <- lm_opr_turnout %>%
   imap(
     ~ {
       names(.x$coefficients) <-
@@ -137,9 +379,9 @@ lm_turnout <- lm_turnout %>%
   )
 
 stargazer(
-  lm_turnout %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022"),
-  dep.var.caption = "General Election Turnout",
+  lm_opr_turnout %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Turnout (Incongruity within Operational Ideology)",
   dep.var.labels.include = FALSE,
   omit = c("^state", "Constant", "Strong partisan"),
   digits = 3,
@@ -150,22 +392,253 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = c(
-    c("(Intercept)", "Incongruity", "Republican"),
-    "Incongruity x Republican",
-    setdiff(
-      names(lm_turnout$yr2022$model$coefficients),
-      c("(Intercept)", "Incongruity", "Republican", "Incongruity x Republican")
-    )
+    c("(Intercept)", "G", "Republican", "Independent"),
+    "G x Republican", "G x Independent"
   ),
-  out = here("tab", "lm_turnout.tex")
+  out = here("tab", "lm_opr_turnout.tex")
 )
+
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_opr_turnout,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  "Incongruity within Operational Ideology",
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Turnout and Incongruity within Operational Ideology",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom"
+  )
+
+ggsave(here("fig", "coefplot_opr_turnout.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
+
+
+### Sym-Opr ideological incongruity and Turnout---------------------------------
+lm_lca_turnout <- ces_final %>%
+  map(
+    ~ lm(
+      participation_turnout ~ inc_lca_basic * pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data = .x %>%
+        mutate(
+          participation_turnout = case_when(
+            participation_turnout == "Voted" ~ 1,
+            participation_turnout == "Not Voted" ~ 0
+          )
+        )
+    )
+  )
+lm_lca_turnout %>% map(summary)
+lm_lca_turnout <- lm_lca_turnout %>%
+  imap(
+    ~ {
+      names(.x$coefficients) <-
+        tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      return(.x)
+    }
+  ) %>%
+  imap(
+    ~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+    )
+  )
+
+stargazer(
+  lm_lca_turnout %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Turnout (Incongruity between Operational and Symbolic Ideology)",
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant", "Strong partisan"),
+  digits = 3,
+  float = FALSE,
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  order = c(
+    c("(Intercept)", "Incongruity", "Republican", "Independent"),
+    "Incongruity x Republican", "Incongruity x Independent"
+  ),
+  out = here("tab", "lm_lca_turnout.tex")
+)
+
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_lca_turnout,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  "Incongruity between Operational and Symbolic Ideology",
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Turnout and Incongruity between Operational and Symbolic Ideology",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom",
+    plot.title.position = "plot",
+    plot.title = element_text(hjust = 0.5),  # 가운데 정렬
+    plot.margin = margin(t = 20, r = 10, b = 10, l = 10)
+  )
+
+ggsave(here("fig", "coefplot_lca_turnout.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
 
 ## (2) Donation ----------------------------------------------------------------
 ## Mixed results
-lm_donate <- ces_final %>%
+### Within_operational ideological incongruity and Donation---------------------
+lm_opr_donate <- ces_final %>%
   map(
     ~ lm(
-      participation_donate ~ incongruity * pid3 +
+      participation_donate ~ G * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
       data = .x %>%
@@ -177,8 +650,8 @@ lm_donate <- ces_final %>%
         )
     )
   )
-lm_donate %>% map(summary)
-lm_donate <- lm_donate %>%
+lm_opr_donate %>% map(summary)
+lm_opr_donate <- lm_opr_donate %>%
   imap(
     ~ {
       names(.x$coefficients) <-
@@ -196,9 +669,9 @@ lm_donate <- lm_donate %>%
   )
 
 stargazer(
-  lm_donate %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022"),
-  dep.var.caption = "Political Contribution",
+  lm_opr_donate %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Donation (Incongruity within Operational Ideology)",
   dep.var.labels.include = FALSE,
   omit = c("^state", "Constant", "Strong partisan"),
   digits = 3,
@@ -209,14 +682,247 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = c(
-    c("(Intercept)", "Incongruity", "Republican"),
-    "Incongruity x Republican",
-    setdiff(
-      names(lm_donate$yr2022$model$coefficients),
-      c("(Intercept)", "Incongruity", "Republican", "Incongruity x Republican")
-    )
+    c("(Intercept)", "G", "Republican", "Independent"),
+    "G x Republican", "G x Independent"
   ),
-  out = here("tab", "lm_donate.tex")
+  out = here("tab", "lm_opr_donation.tex")
 )
 
-## (3) Potentially others ------------------------------------------------------
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_opr_donate,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  "Incongruity within Operational Ideology",
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Donation and Incongruity within Operational Ideology",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom"
+  )
+
+ggsave(here("fig", "coefplot_opr_donation.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
+
+### Sym-Opr ideological incongruity and Donation--------------------------------
+lm_lca_donate <- ces_final %>%
+  map(
+    ~ lm(
+      participation_donate ~ inc_lca_basic * pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data = .x %>%
+        mutate(
+          participation_donate = case_when(
+            participation_donate == "Participated" ~ 1,
+            participation_donate == "Not" ~ 0
+          )
+        )
+    )
+  )
+lm_lca_donate %>% map(summary)
+lm_lca_donate <- lm_lca_donate %>%
+  imap(
+    ~ {
+      names(.x$coefficients) <-
+        tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      return(.x)
+    }
+  ) %>%
+  imap(
+    ~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+    )
+  )
+
+stargazer(
+  lm_lca_turnout %>% map("model"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Donation (Incongruity between Operational and Symbolic Ideology)",
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant", "Strong partisan"),
+  digits = 3,
+  float = FALSE,
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  order = c(
+    c("(Intercept)", "Incongruity", "Republican", "Independent"),
+    "Incongruity x Republican", "Incongruity x Independent"
+  ),
+  out = here("tab", "lm_lca_turnout.tex")
+)
+
+## Coefficient plot
+coef_plot_data <- imap_dfr(
+  lm_lca_donate,
+  ~ {
+    model <- .x$model
+    se <- .x$se_robust
+    coefs <- coef(model)
+    tibble(
+      term = names(coefs),
+      estimate = coefs,
+      conf.low = coefs - qnorm(0.975) * se,
+      conf.high = coefs + qnorm(0.975) * se,
+      year = gsub("yr", "", .y)
+    ) %>%
+      filter(term != "(Intercept)")
+  }
+)
+
+
+coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+  rename_lmterm() %>%
+  .$term
+
+key_terms <- c(
+  "Incongruity between Operational and Symbolic Ideology",
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
+coef_plot_data_filtered <- coef_plot_data %>%
+  filter(term %in% key_terms)
+
+coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+  filter(!is.na(term)) %>%
+  mutate(term = factor(term))
+
+p_filtered <- coef_plot_data_filtered_clean %>%
+  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  geom_point(position = position_dodge(width = 0.6)) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
+                 position = position_dodge(width = 0.6)) +
+  labs( title = "Donation and Incongruity between Operational and Symbolic Ideology",
+        x = "Coefficient Estimate", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(
+    text = element_text(family = "Times New Roman"),
+    legend.position = "bottom",
+    plot.title.position = "plot",
+    plot.title = element_text(hjust = 0.5),  # 가운데 정렬
+    plot.margin = margin(t = 20, r = 10, b = 10, l = 10)
+  )
+
+ggsave(here("fig", "coefplot_lca_donation.pdf"),
+       plot = p_filtered,
+       width = 7.5, height = 5,
+       device = cairo_pdf
+)
+
+
+## (3) Vote Choice -------------------------------------------------------------
+## Using presidential election response
+
+### Within_operational ideological incongruity and Vote Choice------------------
+### Sym-Opr ideological incongruity and Vote Choice-----------------------------
