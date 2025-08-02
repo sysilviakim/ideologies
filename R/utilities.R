@@ -21,6 +21,7 @@ library(hIRT)
 library(poLCA)
 library(broom)
 library(showtext)
+library(nnet)
 
 ## Non-CRAN
 library(Kmisc)

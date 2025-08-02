@@ -152,7 +152,7 @@ ces_succinct <- ces_data %>%
           filter(variable == "General election turnout") %>%
           .[[.y]],
         participation_turnout_past = crosswalk %>%
-          filter(variable == "Past turnout") %>%
+          filter(variable == "Past president vote") %>%
           .[[.y]],
         participation_meetings = crosswalk %>%
           filter(variable == "Attend local political meetings") %>%
