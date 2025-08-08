@@ -195,7 +195,6 @@ run_party_model_dual <- function(data_list, party) {
 lm_dual_dem <- run_party_model_dual(ces_final, "Democrat")
 lm_dual_rep <- run_party_model_dual(ces_final, "Republican")
 
-# 내가 원하는 순서
 var_order <- c(
   ## main var
   "Within-operational incongruity",
@@ -233,7 +232,6 @@ var_order <- c(
   "Income: Prefer not to say"
 )
 
-# rename_lmterm 적용 후 실제 모델에 있는 term 이름 맞춰 보정
 fix_order <- function(model_list, desired_order) {
   all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
     rename_lmterm() %>%

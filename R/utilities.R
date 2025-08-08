@@ -23,6 +23,7 @@ library(broom)
 library(showtext)
 library(nnet)
 library(ggeffects)
+library(kableExtra)
 
 ## Non-CRAN
 library(Kmisc)
