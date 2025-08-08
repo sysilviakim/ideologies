@@ -172,9 +172,9 @@ ces_succinct <- ces_data %>%
         } else {
           NULL
         }
-      ) %>%
+      ) #%>%
       ## Let's not use this
-      select(-participation_turnout_past)
+      #select(-participation_turnout_past)
   )
 
 ## All renamed?

@@ -22,6 +22,7 @@ library(poLCA)
 library(broom)
 library(showtext)
 library(nnet)
+library(ggeffects)
 
 ## Non-CRAN
 library(Kmisc)
