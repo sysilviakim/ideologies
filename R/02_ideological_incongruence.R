@@ -453,3 +453,51 @@ temp <- issue_areas %>%
       message("")
     }
   )
+
+## Correlations and spot checks
+set.seed(1234)
+ces_final[[6]] %>%
+  filter(!is.na(symbolic)) %>%
+  filter(!is.na(operational_basic)) %>%
+  select(
+    ID, pid3, 
+    G, SE_G, symbolic,
+    inc_lca_basic, operational_basic, 
+    inc_lca_covariates, operational_covariates,
+    health_repeal_aca:environment_clean
+  ) %>%
+  sample_n(30) %>%
+  arrange(desc(inc_lca_basic), SE_G) %>%
+  print(width = 1e6, n = 50)
+
+cor(
+  ces_final[[6]]$predclass_basic, ces_final[[6]]$predclass_covariates, 
+  use = "pairwise.complete.obs"
+)
+
+cor(
+  ces_final[[6]]$predclass_basic, ces_final[[6]]$SE_G,
+  use = "pairwise.complete.obs"
+)
+
+cor(
+  ces_final[[6]]$predclass_covariates, ces_final[[6]]$SE_G,
+  use = "pairwise.complete.obs"
+)
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$predclass_basic, .x$SE_G, 
+      use = "pairwise.complete.obs"
+    )
+  )
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$predclass_covariates, .x$SE_G, 
+      use = "pairwise.complete.obs"
+    )
+  )
+
