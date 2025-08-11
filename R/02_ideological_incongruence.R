@@ -470,25 +470,21 @@ ces_final[[6]] %>%
   arrange(desc(inc_lca_basic), SE_G) %>%
   print(width = 1e6, n = 50)
 
-cor(
-  ces_final[[6]]$predclass_basic, ces_final[[6]]$predclass_covariates, 
-  use = "pairwise.complete.obs"
-)
-
-cor(
-  ces_final[[6]]$predclass_basic, ces_final[[6]]$SE_G,
-  use = "pairwise.complete.obs"
-)
-
-cor(
-  ces_final[[6]]$predclass_covariates, ces_final[[6]]$SE_G,
-  use = "pairwise.complete.obs"
-)
-
+## Are LCA outputs with and without covariates highly correlated?
+## (Not sign invariant)
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_basic, .x$SE_G, 
+      .x$predclass_basic, .x$predclass_covariates, 
+      use = "pairwise.complete.obs"
+    )
+  )
+
+## Are LCA outputs with and without covariates correlated with IRT scores?
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$predclass_basic, .x$G, 
       use = "pairwise.complete.obs"
     )
   )
@@ -496,8 +492,26 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_covariates, .x$SE_G, 
+      .x$predclass_covariates, .x$G, 
       use = "pairwise.complete.obs"
     )
   )
 
+## Are within-operational and symbolic-operational incongruences correlated?
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$inc_lca_basic, .x$SE_G, 
+      use = "pairwise.complete.obs"
+    )
+  )
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$inc_lca_covariates, .x$SE_G, 
+      use = "pairwise.complete.obs"
+    )
+  )
+
+## Strong negative correlations... why?
