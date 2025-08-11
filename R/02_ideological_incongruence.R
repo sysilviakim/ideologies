@@ -287,16 +287,23 @@ ces_lca <- ces_lca %>%
         )
     }
   )
-
 save(ces_lca, file = here("data", "tidy", "ces_lca.Rda"))
 
 ## add necessary variables
 ces_final <- map(ces_final, ~ .x %>% mutate(ID = as.integer(ID)))
 ces_final <- map2(
   ces_final, ces_lca,
-  ~ left_join(.x, .y %>% select(ID, inc_lca_basic, operational_basic), by = "ID")
+  ~ left_join(
+    .x, 
+    .y %>%
+      select(
+        ID, 
+        inc_lca_basic, operational_basic, predclass_basic, 
+        inc_lca_covariates, operational_covariates, predclass_covariates
+      ),
+    by = "ID"
+  )
 )
-
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
