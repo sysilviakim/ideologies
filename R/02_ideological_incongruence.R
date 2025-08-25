@@ -1,4 +1,5 @@
 source(here::here("R", "utilities.R"))
+library(PerFit)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_succinct.Rda"))
@@ -85,7 +86,12 @@ ces_temp <- ces_succinct %>%
         ) %>%
         ## Create ID per survey
         mutate(ID = str_pad(row_number(), pad = "0", width = 5)) %>%
-        select(ID, everything()) %>%
+        select(
+          ID,
+          matches("^health_"), matches("^gun_"), matches("^immigration_"),
+          matches("^abortion_"), matches("^environment_"),
+          everything()
+        ) %>%
         mutate(
           health =
             rowMeans(select(., matches("^health_")), na.rm = TRUE),
@@ -96,11 +102,18 @@ ces_temp <- ces_succinct %>%
           abortion =
             rowMeans(select(., matches("^abortion_")), na.rm = TRUE),
           environment =
-            rowMeans(select(., matches("^environment_")), na.rm = TRUE)
+            rowMeans(select(., matches("^environment_")), na.rm = TRUE),
+          pure = case_when(
+            rowSums(across(health_repeal_aca:environment_clean)) == 8 ~ 1,
+            rowSums(across(health_repeal_aca:environment_clean)) == 0 ~ -1,
+            TRUE ~ 0
+          )
         )
       return(out)
     }
   )
+
+ces_temp %>% map(~ table(.x$pure))
 
 # IRT ==========================================================================
 ## Full MCMCpack takes too long
@@ -112,43 +125,73 @@ ces_irt <- ces_temp %>%
   )
 
 temp <- ces_irt[-c(1, 2)]
+
+## The test too short (8 items) for bfactor
+## Originally used SE_G from bfactor but not appropriate metric for consistency
+## Use Drasgow Levine Williams 1985 instead? mirt::personfit output is...
+
 # model <- '
 #   # First order
 #   Health = 1,
 #   Gun = 2-3
-#   Abortion = 4-6
-#   Environment = 7-10
-#   Immigration = 11
-#   
+#   Abortion = 4
+#   Environment = 5-7
+#   Immigration = 8
+#
 #   # Second order
 #   category = c(Health, Gun, Abortion, Environment, Immigration)
 # '
-model <- '
-  # First order
-  Health = 1,
-  Gun = 2-3
-  Abortion = 4
-  Environment = 5-7
-  Immigration = 8
-  
-  # Second order
-  category = c(Health, Gun, Abortion, Environment, Immigration)
-'
-mod <- mirt.model(model)
-fit <- bfactor(temp, mod, itemtype = "2PL", QMC = TRUE)
-bfactor_fscores <- fscores(fit, full.scores.SE = TRUE, QMC = TRUE)
+# mod <- mirt.model(model)
+# fit <- bfactor(temp, mod, itemtype = "2PL", QMC = TRUE)
+# bfactor_fscores <- fscores(fit, full.scores.SE = TRUE, QMC = TRUE)
+
+## MCMCpack too large; allocate vector issue
+# set.seed(1234)
+# fit <- MCMCirt1d(
+#   as.matrix(temp),
+#   mcmc = 10000,
+#   burnin = 2000,
+#   store.item = TRUE,
+#   verbose = 100,
+#   seed = 1234
+# )
+
+## Basic IRT
+fit <- mirt(as.matrix(temp), 1, itemtype = "2PL")
+scores <- fscores(fit, method = "EAP", full.scores.SE = TRUE)
+head(scores)
+
+tif_theta <- testinfo(fit, Theta = scores[, "F1"])
+cor(tif_theta, scores[, "SE_F1"], use = "pairwise.complete.obs")
+
+scores_map <- fscores(fit, method = "MAP", full.scores.SE = TRUE)
+
+## For clean cases, SEs extremely high; not a good measure for consistency
+## Precision ... PerFit's Ht is also undefined
+
+## No imputation; pairwise
+lz_out <- lz(as.matrix(temp))
 
 ces_irt <- bind_cols(
   ces_irt,
-  as_tibble(bfactor_fscores)
+  ## as_tibble(scores) %>% bind_cols(., tibble(tif_theta = tif_theta)),
+  ## as_tibble(scores_map) %>% rename(F1_map = F1, SE_F1_map = SE_F1),
+  tibble(
+    PFscores = lz_out$PFscores$PFscores,
+    Ability = lz_out$Ability,
+    tif_theta = tif_theta
+  )
 ) %>%
-  select(ID, year, G, SE_G)
+  select(
+    ID, year, tif_theta, ## F1, SE_F1, F1_map, SE_F1_map, 
+    PFscores, Ability
+  )
 
 ## Final dataframe
 ces_final <- ces_temp %>%
   imap(
     ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
-      select(ID, year, G, SE_G, everything()) 
+      select(ID, year, PFscores, Ability, everything())
   )
 
 ## Density
@@ -156,7 +199,7 @@ p_list <- ces_final %>%
   map(
     ~ .x %>%
       filter(!is.na(pid3)) %>%
-      ggplot(aes(x = G, color = pid3, fill = pid3)) + 
+      ggplot(aes(x = PFscores, color = pid3, fill = pid3)) +
       geom_histogram(
         aes(y = after_stat(density)),
         alpha = 0.3,
@@ -169,8 +212,8 @@ p_list <- ces_final %>%
         y = "Density"
       ) +
       theme_minimal() +
-      scale_color_manual(values = pid3_color) + 
-      scale_fill_manual(values = pid3_color) + 
+      scale_color_manual(values = pid3_color) +
+      scale_fill_manual(values = pid3_color) +
       theme(legend.position = "bottom")
   )
 
@@ -179,13 +222,13 @@ ces_lca <- ces_final %>%
   map(
     ~ .x %>%
       select(
-        health_repeal_aca, gun_ban_rifles, 
+        health_repeal_aca, gun_ban_rifles,
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
-        environment_emissions, environment_renewable, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure,
+        environment_emissions, environment_renewable,
         environment_clean, ## environment_efficiency,
         ID, pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
-        symbolic, pid3 ## No pid2; otherwise, Independents all dropped
+        symbolic, pid3, pure ## No pid2; otherwise, Independents all dropped
       ) %>%
       ## na.omit
       na.omit() %>%
@@ -197,10 +240,10 @@ lca_basic <- ces_lca %>%
   map(
     ~ poLCA(
       cbind(
-        health_repeal_aca, gun_ban_rifles, 
+        health_repeal_aca, gun_ban_rifles,
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
-        environment_emissions, environment_renewable, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure,
+        environment_emissions, environment_renewable,
         environment_clean ## , environment_efficiency
       ) ~ 1,
       data = .x,
@@ -212,14 +255,14 @@ lca_covariates <- ces_lca %>%
   map(
     ~ poLCA(
       cbind(
-        health_repeal_aca, gun_ban_rifles, 
+        health_repeal_aca, gun_ban_rifles,
         gun_concealed_carry, immigration_legal,
-        abortion_unconditional, ## abortion_insurance, abortion_expenditure, 
-        environment_emissions, environment_renewable, 
+        abortion_unconditional, ## abortion_insurance, abortion_expenditure,
+        environment_emissions, environment_renewable,
         environment_clean ## , environment_efficiency
-      ) ~ 
+      ) ~
         ## pid7?
-        age + gender + educ + race + income + 
+        age + gender + educ + race + income +
         religion + newsint + state,
       data = .x,
       nclass = 2
@@ -227,7 +270,7 @@ lca_covariates <- ces_lca %>%
   )
 
 ces_lca <- ces_lca %>%
-  ## Paste predclass from both lca runs 
+  ## Paste predclass from both lca runs
   ## use mutate
   imap(
     ~ {
@@ -236,27 +279,22 @@ ces_lca <- ces_lca %>%
           predclass_basic = lca_basic[[.y]]$predclass,
           predclass_covariates = lca_covariates[[.y]]$predclass
         ) %>%
-        mutate(across(health_repeal_aca:environment_clean, ~ .x - 1)) %>%
-        mutate(
-          clean = case_when(
-            rowSums(across(health_repeal_aca:environment_clean)) == 8 ~ ## 11
-              "Liberal",
-            rowSums(across(health_repeal_aca:environment_clean)) == 0 ~
-              "Conservative"
-          )
-        )
+        mutate(across(health_repeal_aca:environment_clean, ~ .x - 1))
+      
+      assert_that(out %>% filter(pure == 1) %>% nrow() > 0)
+      assert_that(out %>% filter(pure == -1) %>% nrow() > 0)
       
       anchor_basic <- out %>%
-        filter(clean == "Liberal") %>% 
-        .$predclass_basic %>% 
+        filter(pure == 1) %>%
+        .$predclass_basic %>%
         .[[1]]
       
       anchor_covariates <- out %>%
-        filter(clean == "Liberal") %>% 
-        .$predclass_covariates %>% 
+        filter(pure == 1) %>%
+        .$predclass_covariates %>%
         .[[1]]
       
-      ## If clean == "Liberal" and predclass_basic == 1, then
+      ## If pure == 1 and predclass_basic == 1, then
       ## create predbasic_label "Liberal"
       ## Vice versa
       
@@ -294,11 +332,11 @@ ces_final <- map(ces_final, ~ .x %>% mutate(ID = as.integer(ID)))
 ces_final <- map2(
   ces_final, ces_lca,
   ~ left_join(
-    .x, 
+    .x,
     .y %>%
       select(
-        ID, 
-        inc_lca_basic, operational_basic, predclass_basic, 
+        ID,
+        inc_lca_basic, operational_basic, predclass_basic,
         inc_lca_covariates, operational_covariates, predclass_covariates
       ),
     by = "ID"
@@ -308,15 +346,15 @@ save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
 # Over-time trends =============================================================
 ## Within operational ideology
-p <- overtime_viz(ces_final, "SE_G") + 
-  scale_y_continuous(limits = c(0.3, 0.6))
+p <- overtime_viz(ces_final, "PFscores") +
+  scale_y_continuous(limits = c(-0.5, 0.5))
 pdf(here("fig", "inc_irt.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
 ## Main plot
-p <- overtime_viz(ces_final, "SE_G", "pid2") + 
-  scale_y_continuous(limits = c(0.3, 0.6))
+p <- overtime_viz(ces_final, "PFscores", "pid2") +
+  scale_y_continuous(limits = c(-0.5, 0.5))
 pdf(here("fig", "inc_irt_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
@@ -460,14 +498,14 @@ ces_final[[6]] %>%
   filter(!is.na(symbolic)) %>%
   filter(!is.na(operational_basic)) %>%
   select(
-    ID, pid3, 
-    G, SE_G, symbolic,
-    inc_lca_basic, operational_basic, 
+    ID, pid3,
+    F1, SE_F1, symbolic,
+    inc_lca_basic, operational_basic,
     inc_lca_covariates, operational_covariates,
     health_repeal_aca:environment_clean
   ) %>%
   sample_n(30) %>%
-  arrange(desc(inc_lca_basic), SE_G) %>%
+  arrange(desc(inc_lca_basic), SE_F1) %>%
   print(width = 1e6, n = 50)
 
 ## Are LCA outputs with and without covariates highly correlated?
@@ -475,7 +513,7 @@ ces_final[[6]] %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_basic, .x$predclass_covariates, 
+      .x$predclass_basic, .x$predclass_covariates,
       use = "pairwise.complete.obs"
     )
   )
@@ -484,7 +522,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_basic, .x$G, 
+      .x$predclass_basic, .x$F1,
       use = "pairwise.complete.obs"
     )
   )
@@ -492,7 +530,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_covariates, .x$G, 
+      .x$predclass_covariates, .x$F1,
       use = "pairwise.complete.obs"
     )
   )
@@ -501,7 +539,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$inc_lca_basic, .x$SE_G, 
+      .x$inc_lca_basic, .x$SE_F1,
       use = "pairwise.complete.obs"
     )
   )
@@ -509,7 +547,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$inc_lca_covariates, .x$SE_G, 
+      .x$inc_lca_covariates, .x$SE_F1,
       use = "pairwise.complete.obs"
     )
   )
