@@ -109,7 +109,7 @@ rename_lmterm <- function(x) {
 }
 
 ## Over-time plot wrapper
-overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
+overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, nudge_y = -0.02) {
   if (grepl("_v2", var)) {
     ## Don't plot 2014 but keep it in the x-axis
     dl <- dl[-1]
@@ -183,7 +183,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4) {
       # hjust = 0,
       vjust = 0,
       # nudge_x = 0.1,
-      nudge_y = -0.02,
+      nudge_y = nudge_y,
       family = "CM Roman",
       show.legend = FALSE
     ) +

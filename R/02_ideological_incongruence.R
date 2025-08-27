@@ -60,7 +60,7 @@ ces_temp <- ces_succinct %>%
           #   environment_efficiency == "Support", "Dem", "Rep"
           # )
         )
-      
+
       # if (.y != "yr2014") {
       #   out <- out %>%
       #     mutate(
@@ -70,7 +70,7 @@ ces_temp <- ces_succinct %>%
       #       )
       #     )
       # }
-      
+
       out <- out %>%
         ## Now turn Dem to 1 and Rep to 0
         mutate(
@@ -170,52 +170,73 @@ scores_map <- fscores(fit, method = "MAP", full.scores.SE = TRUE)
 ## Precision ... PerFit's Ht is also undefined
 
 ## No imputation; pairwise
-lz_out <- lz(as.matrix(temp))
+## Short test; use lzstar, but also estimate lz for robustness checks
+lz_out <- PerFit.PFS(
+  as.matrix(temp),
+  method = c("lz", "lzstar"), simplified = FALSE
+)
+save(lz_out, file = here("data", "tidy", "ces_irt_lz.Rda"))
 
 ces_irt <- bind_cols(
   ces_irt,
   ## as_tibble(scores) %>% bind_cols(., tibble(tif_theta = tif_theta)),
   ## as_tibble(scores_map) %>% rename(F1_map = F1, SE_F1_map = SE_F1),
   tibble(
-    PFscores = lz_out$PFscores$PFscores,
-    Ability = lz_out$Ability,
+    lz = lz_out[[1]]$PFscores$PFscores,
+    lzstar = lz_out[[2]]$PFscores$PFscores,
+    ability_lz = lz_out[[1]]$Ability,
+    ability_lzstar = lz_out[[2]]$Ability,
     tif_theta = tif_theta
   )
 ) %>%
   select(
-    ID, year, tif_theta, ## F1, SE_F1, F1_map, SE_F1_map, 
-    PFscores, Ability
+    ID, year, tif_theta, ## F1, SE_F1, F1_map, SE_F1_map,
+    contains("lz"), contains("ability")
   )
 
 ## Final dataframe
 ces_final <- ces_temp %>%
   imap(
     ~ left_join(.x, ces_irt %>% filter(year == .y), by = "ID") %>%
-      select(ID, year, PFscores, Ability, everything())
+      mutate(
+        ## Negative value of PFscores
+        negative_lz = -lz,
+        negative_lzstar = -lzstar,
+        ## Flagged with threshold
+        inc_lz = if_else(lz < -1.645, 1, 0),
+        inc_lzstar = if_else(lzstar < -1.645, 1, 0)
+      ) %>%
+      select(ID, year, everything())
   )
 
-## Density
+## Density: much more clustered, compared to mirt estimates?
 p_list <- ces_final %>%
   map(
     ~ .x %>%
       filter(!is.na(pid3)) %>%
-      ggplot(aes(x = PFscores, color = pid3, fill = pid3)) +
+      ggplot(aes(x = ability_lzstar, color = pid3, fill = pid3)) +
       geom_histogram(
         aes(y = after_stat(density)),
         alpha = 0.3,
         position = "identity",
-        bins = 30
+        bins = 50
       ) +
       # geom_density(alpha = 0.3) +
       labs(
-        x = "IRT Scores for Operational Ideology",
+        x = "",
+        ## IRT Scores for Operational Ideology
         y = "Density"
       ) +
       theme_minimal() +
       scale_color_manual(values = pid3_color) +
       scale_fill_manual(values = pid3_color) +
-      theme(legend.position = "bottom")
+      theme(legend.position = "bottom") + 
+      ggtitle(paste0("Year: ", gsub("yr", "", unique(.x$year))))
   )
+
+pdf(here("fig", "irt_density.pdf"), width = 7, height = 5)
+print(Kmisc::grid_arrange_shared_legend(list = p_list, nrow = 2, ncol = 3))
+dev.off()
 
 # Latent class =================================================================
 ces_lca <- ces_final %>%
@@ -227,7 +248,8 @@ ces_lca <- ces_final %>%
         abortion_unconditional, ## abortion_insurance, abortion_expenditure,
         environment_emissions, environment_renewable,
         environment_clean, ## environment_efficiency,
-        ID, pid7, ideo7, age, gender, educ, race, income, religion, newsint, state,
+        ID, pid7, ideo7, age, gender, educ,
+        race, income, religion, newsint, state,
         symbolic, pid3, pure ## No pid2; otherwise, Independents all dropped
       ) %>%
       ## na.omit
@@ -280,24 +302,24 @@ ces_lca <- ces_lca %>%
           predclass_covariates = lca_covariates[[.y]]$predclass
         ) %>%
         mutate(across(health_repeal_aca:environment_clean, ~ .x - 1))
-      
+
       assert_that(out %>% filter(pure == 1) %>% nrow() > 0)
       assert_that(out %>% filter(pure == -1) %>% nrow() > 0)
-      
+
       anchor_basic <- out %>%
         filter(pure == 1) %>%
         .$predclass_basic %>%
         .[[1]]
-      
+
       anchor_covariates <- out %>%
         filter(pure == 1) %>%
         .$predclass_covariates %>%
         .[[1]]
-      
+
       ## If pure == 1 and predclass_basic == 1, then
       ## create predbasic_label "Liberal"
       ## Vice versa
-      
+
       out <- out %>%
         mutate(
           operational_basic = case_when(
@@ -344,18 +366,71 @@ ces_final <- map2(
 )
 save(ces_final, file = here("data", "tidy", "ces_final.Rda"))
 
+## Sanity check: pure vs. all metrics
+ces_final %>%
+  map(
+    ~ .x %>%
+      group_by(pure) %>%
+      summarise(
+        ability_lz = mean(ability_lz), ability_lzstar = mean(ability_lzstar),
+        inc_lz = mean(inc_lz, na.rm = TRUE), 
+        inc_lzstar = mean(inc_lzstar, na.rm = TRUE), 
+        negative_lz = mean(negative_lz, na.rm = TRUE),
+        negative_lzstar = mean(negative_lzstar, na.rm = TRUE),
+        inc_lca_basic = mean(inc_lca_basic, na.rm = TRUE), 
+        inc_lca_covariates = mean(inc_lca_covariates, na.rm = TRUE)
+      )
+  )
+
 # Over-time trends =============================================================
 ## Within operational ideology
-p <- overtime_viz(ces_final, "PFscores") +
-  scale_y_continuous(limits = c(-0.5, 0.5))
-pdf(here("fig", "inc_irt.pdf"), width = 4, height = 4)
+p <- overtime_viz(ces_final, "inc_lz", nudge_y = 0) +
+  scale_y_continuous(limits = c(-0.01, 0.015))
+pdf(here("fig", "inc_pf_lz.pdf"), width = 4, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "inc_lzstar", nudge_y = 0) +
+  scale_y_continuous(limits = c(-0.1, 0.1))
+pdf(here("fig", "inc_pf_lzstar.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
 ## Main plot
-p <- overtime_viz(ces_final, "PFscores", "pid2") +
+p <- overtime_viz(ces_final, "inc_lz", "pid2", nudge_y = 0) +
+  scale_y_continuous(limits = c(-0.01, 0.015))
+pdf(here("fig", "inc_pf_lz_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +
+  scale_y_continuous(limits = c(-0.1, 0.1))
+pdf(here("fig", "inc_pf_lzstar_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
+## version with negative pfscores
+p <- overtime_viz(ces_final, "negative_lz") +
   scale_y_continuous(limits = c(-0.5, 0.5))
-pdf(here("fig", "inc_irt_pid2.pdf"), width = 7, height = 4)
+pdf(here("fig", "inc_pf_lz_negative.pdf"), width = 4, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "negative_lz", "pid2") +
+  scale_y_continuous(limits = c(-0.5, 0.5))
+pdf(here("fig", "inc_pf_lz_negative_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "negative_lzstar") +
+  scale_y_continuous(limits = c(-2, 0))
+pdf(here("fig", "inc_pf_lzstar_negative.pdf"), width = 4, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "negative_lzstar", "pid2") +
+  scale_y_continuous(limits = c(-2, 0))
+pdf(here("fig", "inc_pf_lzstar_negative_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
@@ -499,13 +574,13 @@ ces_final[[6]] %>%
   filter(!is.na(operational_basic)) %>%
   select(
     ID, pid3,
-    F1, SE_F1, symbolic,
+    inc_lz, inc_lzstar, symbolic,
     inc_lca_basic, operational_basic,
     inc_lca_covariates, operational_covariates,
     health_repeal_aca:environment_clean
   ) %>%
   sample_n(30) %>%
-  arrange(desc(inc_lca_basic), SE_F1) %>%
+  arrange(desc(inc_lca_basic), inc_lzstar) %>%
   print(width = 1e6, n = 50)
 
 ## Are LCA outputs with and without covariates highly correlated?
@@ -522,7 +597,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_basic, .x$F1,
+      .x$predclass_basic, .x$ability_lz,
       use = "pairwise.complete.obs"
     )
   )
@@ -530,7 +605,32 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$predclass_covariates, .x$F1,
+      .x$predclass_basic, .x$ability_lzstar,
+      use = "pairwise.complete.obs"
+    )
+  )
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$predclass_covariates, .x$ability_lz,
+      use = "pairwise.complete.obs"
+    )
+  )
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$predclass_covariates, .x$ability_lzstar,
+      use = "pairwise.complete.obs"
+    )
+  )
+
+## FYI lz and lzstar IRT scores are the same
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$ability_lzstar, .x$ability_lz,
       use = "pairwise.complete.obs"
     )
   )
@@ -539,7 +639,7 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$inc_lca_basic, .x$SE_F1,
+      .x$inc_lca_basic, .x$inc_lz,
       use = "pairwise.complete.obs"
     )
   )
@@ -547,9 +647,23 @@ ces_final %>%
 ces_final %>%
   map_dbl(
     ~ cor(
-      .x$inc_lca_covariates, .x$SE_F1,
+      .x$inc_lca_basic, .x$inc_lzstar,
       use = "pairwise.complete.obs"
     )
   )
 
-## Strong negative correlations... why?
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$inc_lca_covariates, .x$inc_lz,
+      use = "pairwise.complete.obs"
+    )
+  )
+
+ces_final %>%
+  map_dbl(
+    ~ cor(
+      .x$inc_lca_covariates, .x$inc_lzstar,
+      use = "pairwise.complete.obs"
+    )
+  )
