@@ -435,22 +435,22 @@ print(p)
 dev.off()
 
 ## Operational vs. symbolic
-p <- overtime_viz(ces_lca, "inc_lca_basic")
+p <- overtime_viz(ces_lca, "inc_lca_basic", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_basic.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_basic", "pid2")
+p <- overtime_viz(ces_lca, "inc_lca_basic", "pid2", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_basic_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_covariates")
+p <- overtime_viz(ces_lca, "inc_lca_covariates", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_covariates.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_covariates", "pid2")
+p <- overtime_viz(ces_lca, "inc_lca_covariates", "pid2", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_covariates_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()

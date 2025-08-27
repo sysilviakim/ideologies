@@ -109,7 +109,9 @@ rename_lmterm <- function(x) {
 }
 
 ## Over-time plot wrapper
-overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, nudge_y = -0.02) {
+overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, 
+                         nudge_y = -0.02, digits = NULL,
+                         negative_adjust = FALSE) {
   if (grepl("_v2", var)) {
     ## Don't plot 2014 but keep it in the x-axis
     dl <- dl[-1]
@@ -191,6 +193,32 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, nudge_y = -0.02) 
     theme_bw() + 
     theme_minimal() + 
     scale_x_continuous(limits = c(2014, 2024), breaks = seq(2014, 2024, by = 2))
+  
+  if (!is.null(digits)) {
+    if (!is.numeric(digits)) {
+      stop("`digits` must be numeric.")
+    }
+    scaleFUN <- function(x) sprintf(paste0("%.", digits, "f"), x)
+    p <- p + 
+      scale_y_continuous(
+        limits = c(0, ymax),
+        breaks = seq(0, ymax, 0.1),
+        labels = scaleFUN
+      )
+  }
+  
+  if (isTRUE(negative_adjust)) {
+    ## For y-axis labels, add one space
+    if (!is.null(digits)) {
+      scaleFUN2 <- function(x) sprintf(paste0(" %.", digits, "f"), x)
+      p <- p + 
+        scale_y_continuous(
+          limits = c(0, ymax),
+          breaks = seq(0, ymax, 0.1),
+          labels = scaleFUN2
+        )
+    }
+  }
   
   if (!is.null(subgroup)) {
     if (subgroup %in% c("pid3", "pid2", "symbolic")) {
