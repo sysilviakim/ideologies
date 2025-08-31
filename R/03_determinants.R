@@ -1,6 +1,5 @@
 source(here::here("R", "utilities.R"))
-source(here::here("R", "rename_lmterm.R"))
-source(here::here("R", "Key_terms.R"))
+
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
 crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
@@ -8,41 +7,52 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 
 # Descriptives =================================================================
-## Roughly 16-20% regardless of partisan affiliation ---------------------------
-#ces_final %>%
-#  map(~ round(prop.table(table(.x$incongruity)), digits = 2))
-#
-#ces_final %>%
-#  map(~ round(prop.table(table(.x$incongruity, .x$pid3)), digits = 2))
-#
+## Within-operational Ideology
+ces_final %>%
+  map_dbl(~ round(prop.table(table(.x$inc_lzstar))[[2]] * 100, digits = 1))
+
+## Symbolic-operational Ideology
+ces_final %>%
+  map_dbl(~ round(prop.table(table(.x$inc_lca_basic))[[2]] * 100, digits = 1))
+
 ## Conditional probability statements by partisanship? -------------------------
-#temp <- ces_final %>%
-#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Democrat"))
-#
-## Note that these percentages take NA into account!
-# Cond. on pid3 == Democrat, Pr(incongruity == 1) is 12.6%
-# Cond. on pid3 == Democrat, Pr(incongruity == 1) is 12.9%
-# Cond. on pid3 == Democrat, Pr(incongruity == 1) is 9%
-# Cond. on pid3 == Democrat, Pr(incongruity == 1) is 7.3%
-# Cond. on pid3 == Democrat, Pr(incongruity == 1) is 8.8%
 
-#temp <- ces_final %>%
-#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Republican"))
+## Symbolic-operational ideology
+ces_final %>%
+  map(~ round(prop.table(table(.x$inc_lca_basic, .x$pid3)) * 100, digits = 2))
 
-## Note that these percentages take NA into account!
-# Cond. on pid3 == Republican, Pr(incongruity == 1) is 14%
-# Cond. on pid3 == Republican, Pr(incongruity == 1) is 14.2%
-# Cond. on pid3 == Republican, Pr(incongruity == 1) is 19.2%
-# Cond. on pid3 == Republican, Pr(incongruity == 1) is 16.9%
-# Cond. on pid3 == Republican, Pr(incongruity == 1) is 19.1%
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lca_basic", 1, "pid3", "Democrat", na_policy = "drop_any"
+      )
+    )
 
-#temp <- ces_final %>%
-#  map(~ pretty_condprob(.x, "incongruity", 1, "pid3", "Independent"))
-# Cond. on pid3 == Independent, Pr(incongruity == 1) is 12.9%
-# Cond. on pid3 == Independent, Pr(incongruity == 1) is 11.2%
-# Cond. on pid3 == Independent, Pr(incongruity == 1) is 12.5%
-# Cond. on pid3 == Independent, Pr(incongruity == 1) is 10.1%
-# Cond. on pid3 == Independent, Pr(incongruity == 1) is 10.9%
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lca_basic", 1, "pid3", "Independent", na_policy = "drop_any"
+    )
+  )
+
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lca_basic", 1, "pid3", "Republican", na_policy = "drop_any"
+    )
+  )
+
+## Note that if we keep NA values, the numbers are vastly different
+## Symbolic independents + missing values in policies (we did not impute)
+temp <- ces_final %>%
+  map(~ pretty_condprob(.x, "inc_lca_basic", 1, "pid3", "Democrat"))
+
+temp <- ces_final %>%
+  map(~ pretty_condprob(.x, "inc_lca_basic", 1, "pid3", "Independent"))
+
+temp <- ces_final %>%
+  map(~ pretty_condprob(.x, "inc_lca_basic", 1, "pid3", "Republican"))
+
 
 ## Are they statistically different? -------------------------------------------
 ## No evidence to reject the null in 2014: p-value = 0.2478
