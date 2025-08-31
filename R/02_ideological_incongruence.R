@@ -385,72 +385,72 @@ ces_final %>%
 # Over-time trends =============================================================
 ## Within operational ideology
 p <- overtime_viz(ces_final, "inc_lz", nudge_y = 0) +
-  scale_y_continuous(limits = c(-0.01, 0.015))
+  scale_y_continuous(limits = c(0, 0.015))
 pdf(here("fig", "inc_pf_lz.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
 p <- overtime_viz(ces_final, "inc_lzstar", nudge_y = 0) +
-  scale_y_continuous(limits = c(-0.1, 0.1))
+  scale_y_continuous(limits = c(-0.005, 0.1))
 pdf(here("fig", "inc_pf_lzstar.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
 ## Main plot
 p <- overtime_viz(ces_final, "inc_lz", "pid2", nudge_y = 0) +
-  scale_y_continuous(limits = c(-0.01, 0.015))
+  scale_y_continuous(limits = c(0, 0.015))
 pdf(here("fig", "inc_pf_lz_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +
-  scale_y_continuous(limits = c(-0.1, 0.1))
+  scale_y_continuous(limits = c(-0.005, 0.1))
 pdf(here("fig", "inc_pf_lzstar_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
 ## version with negative pfscores
-p <- overtime_viz(ces_final, "negative_lz") +
+p <- overtime_viz(ces_final, "negative_lz", y_label = "") +
   scale_y_continuous(limits = c(-0.5, 0.5))
 pdf(here("fig", "inc_pf_lz_negative.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "negative_lz", "pid2") +
+p <- overtime_viz(ces_final, "negative_lz", "pid2", y_label = "") +
   scale_y_continuous(limits = c(-0.5, 0.5))
 pdf(here("fig", "inc_pf_lz_negative_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "negative_lzstar") +
+p <- overtime_viz(ces_final, "negative_lzstar", y_label = "") +
   scale_y_continuous(limits = c(-2, 0))
 pdf(here("fig", "inc_pf_lzstar_negative.pdf"), width = 4, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "negative_lzstar", "pid2") +
+p <- overtime_viz(ces_final, "negative_lzstar", "pid2", y_label = "") +
   scale_y_continuous(limits = c(-2, 0))
 pdf(here("fig", "inc_pf_lzstar_negative_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
 ## Operational vs. symbolic
-p <- overtime_viz(ces_lca, "inc_lca_basic", digits = 2, negative_adjust = TRUE)
+p <- overtime_viz(ces_final, "inc_lca_basic", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_basic.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_basic", "pid2", digits = 2, negative_adjust = TRUE)
+p <- overtime_viz(ces_final, "inc_lca_basic", "pid2", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_basic_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_covariates", digits = 2, negative_adjust = TRUE)
+p <- overtime_viz(ces_final, "inc_lca_covariates", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_covariates.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_lca, "inc_lca_covariates", "pid2", digits = 2, negative_adjust = TRUE)
+p <- overtime_viz(ces_final, "inc_lca_covariates", "pid2", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_covariates_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()

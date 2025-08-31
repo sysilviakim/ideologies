@@ -152,7 +152,7 @@ rename_lmterm <- function(df) {
 ## Over-time plot wrapper
 overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, 
                          nudge_y = -0.02, digits = NULL,
-                         negative_adjust = FALSE) {
+                         negative_adjust = FALSE, y_label = "Proportion") {
   if (grepl("_v2", var)) {
     ## Don't plot 2014 but keep it in the x-axis
     dl <- dl[-1]
@@ -219,7 +219,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     ) +
     labs(
       x = "Year",
-      y = "Incongruity Score"
+      y = y_label
     ) +
     geom_text(
       aes(label = formatC(!!as.name(var), 3, format = "f")),
