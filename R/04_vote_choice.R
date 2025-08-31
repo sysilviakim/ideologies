@@ -171,12 +171,12 @@ ces_final <- map(ces_final, ~ .x %>%
                        TRUE ~ 0
                      )
                    ))
-### dual model -----------------------------------------------------------------
-run_party_model_dual <- function(data_list, party) {
+### lz ver. ---------------------------------------------------
+run_party_model <- function(data_list, party) {
   data_list %>%
     imap(~ {
       mod <- lm(
-        aligned_vote ~ SE_G + inc_lca_basic +
+        aligned_vote ~ inc_lz + inc_lca_basic +
           pid_strength + newsint + gender + age + race + educ + religion +
           media_tv + media_newspaper + state + income,
         data = filter(.x, pid3 == party)
@@ -192,45 +192,9 @@ run_party_model_dual <- function(data_list, party) {
     })
 }
 
-lm_dual_dem <- run_party_model_dual(ces_final, "Democrat")
-lm_dual_rep <- run_party_model_dual(ces_final, "Republican")
+lm_vtchoice_dem <- run_party_model(ces_final, "Democrat")
+lm_vtchoice_rep <- run_party_model(ces_final, "Republican")
 
-var_order <- c(
-  ## main var
-  "Within-operational incongruity",
-  "Symbolic-operational incongruity",
-  "Republican",
-  "Independent",
-  
-  ## Controls
-  "Strong partisan",
-  "Not very strong partisan",
-  "Leaning partisan",
-  
-  "News interest: most of the time",
-  "News interest: some of the time",
-  "News interest: only now and then",
-  "News interest: hardly at all",
-  "News interest: don't know",
-  
-  "Woman", "Other gender",
-  
-  "Age",
-  
-  "Black", "Hispanic/Latino", "Asian", "Other race",
-  
-  "No High school", "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
-  
-  "Protestant", "Catholic", "Jewish", "Other religion",
-  
-  "Did not watch TV in the past 24 hours",
-  "Did not read newspaper in the past 24 hours",
-  
-  "Income: 50k to 100k",
-  "Income: 100k to 150k",
-  "Income: 150k or more",
-  "Income: Prefer not to say"
-)
 
 fix_order <- function(model_list, desired_order) {
   all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
@@ -239,13 +203,13 @@ fix_order <- function(model_list, desired_order) {
   c(desired_order, setdiff(all_terms, desired_order))
 }
 
-order_dem <- fix_order(lm_dual_dem, var_order)
-order_rep <- fix_order(lm_dual_rep, var_order)
+order_dem <- fix_order(lm_vtchoice_dem, order_vec)
+order_rep <- fix_order(lm_vtchoice_rep, order_vec)
 
 ## Dem
 stargazer(
-  lm_dual_dem %>% map("model"),
-  se = lm_dual_dem %>% map("se_robust"),
+  lm_vtchoice_dem %>% map("model"),
+  se = lm_vtchoice_dem %>% map("se_robust"),
   column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
   dep.var.caption = "Aligned Vote (Democrats)",
   dep.var.labels.include = FALSE,
@@ -258,13 +222,13 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = order_dem,
-  out = here("tab", "lm_dual_vtdem.tex")
+  out = here("tab", "lm_vtdem.tex")
 )
 
 ## Rep
 stargazer(
-  lm_dual_rep %>% map("model"),
-  se = lm_dual_rep %>% map("se_robust"),
+  lm_vtchoice_rep %>% map("model"),
+  se = lm_vtchoice_rep %>% map("se_robust"),
   column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
   dep.var.caption = "Aligned Vote (Republicans)",
   dep.var.labels.include = FALSE,
@@ -277,7 +241,7 @@ stargazer(
   header = FALSE,
   no.space = TRUE,
   order = order_rep,
-  out = here("tab", "lm_dual_vtrep.tex")
+  out = here("tab", "lm_vtrep.tex")
 )
 
 ## Coefficient plot
@@ -330,14 +294,149 @@ ggsave(
 }
 ## Dem
 plot_coefs_single_party(
-  model_list = lm_dual_dem,
-  outfile = "coefplot_dual_vtdem.pdf",
+  model_list = lm_vtchoice_dem,
+  outfile = "coefplot_vtdem.pdf",
   key_terms = key_terms
 )
 
 ## Rep
 plot_coefs_single_party(
-  model_list = lm_dual_rep,
-  outfile = "coefplot_dual_vtrep.pdf",
+  model_list = lm_vtchoice_rep,
+  outfile = "coefplot_vtrep.pdf",
+  key_terms = key_terms
+)
+
+### lzstar ver.------------------------------------------------------------
+run_party_model_star <- function(data_list, party) {
+  data_list %>%
+    imap(~ {
+      mod <- lm(
+        aligned_vote ~ inc_lzstar + inc_lca_basic +
+          pid_strength + newsint + gender + age + race + educ + religion +
+          media_tv + media_newspaper + state + income,
+        data = filter(.x, pid3 == party)
+      )
+      names(mod$coefficients) <- tibble(term = names(mod$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      
+      list(
+        model = mod,
+        se_robust = sqrt(diag(vcovHC(mod, type = "HC0")))
+      )
+    })
+}
+
+lm_vtchoice_dem_star <- run_party_model_star(ces_final, "Democrat")
+lm_vtchoice_rep_star <- run_party_model_star(ces_final, "Republican")
+
+
+fix_order <- function(model_list, desired_order) {
+  all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
+    rename_lmterm() %>%
+    .$term
+  c(desired_order, setdiff(all_terms, desired_order))
+}
+
+order_dem_star <- fix_order(lm_vtchoice_dem_star, order_vec)
+order_rep_star <- fix_order(lm_vtchoice_rep_star, order_vec)
+
+## Dem
+stargazer(
+  lm_vtchoice_dem_star %>% map("model"),
+  se = lm_vtchoice_dem_star %>% map("se_robust"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Aligned Vote (Democrats)",
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant"),
+  digits = 3,
+  float = FALSE,
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  order = order_dem,
+  out = here("tab", "lm_vtdem_star.tex")
+)
+
+## Rep
+stargazer(
+  lm_vtchoice_rep_star %>% map("model"),
+  se = lm_vtchoice_rep_star %>% map("se_robust"),
+  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
+  dep.var.caption = "Aligned Vote (Republicans)",
+  dep.var.labels.include = FALSE,
+  omit = c("^state", "Constant"),
+  digits = 3,
+  float = FALSE,
+  omit.stat = c("ser", "f"),
+  model.numbers = FALSE,
+  star.cutoffs = c(0.05, 0.01, 0.001),
+  header = FALSE,
+  no.space = TRUE,
+  order = order_rep,
+  out = here("tab", "lm_vtrep_star.tex")
+)
+
+## Coefficient plot
+plot_coefs_single_party <- function(model_list, outfile, key_terms) {
+  coef_plot_data <- imap_dfr(
+    model_list,
+    ~ {
+      coefs <- coef(.x$model)
+      se <- .x$se_robust
+      tibble(
+        term = names(coefs),
+        estimate = coefs,
+        conf.low = coefs - qnorm(0.975) * se,
+        conf.high = coefs + qnorm(0.975) * se,
+        year = gsub("yr", "", .y)
+      ) %>%
+        filter(term != "(Intercept)")
+    }
+  )
+  
+  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+    rename_lmterm() %>%
+    .$term
+  
+  coef_plot_data_filtered <- coef_plot_data %>%
+    filter(term %in% key_terms) %>%
+    mutate(term = factor(term, levels = rev(key_terms)))
+  
+  p <- ggplot(coef_plot_data_filtered,
+              aes(x = estimate, y = term, color = year)) +
+    geom_point(position = position_dodge(width = 0.6)) +
+    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+                   height = 0.2, position = position_dodge(width = 0.6)) +
+    labs(
+      x = "Coefficient Estimate",
+      y = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(
+      text = element_text(family = "Times New Roman"),
+      legend.position = "bottom"
+    )
+  
+  ggsave(
+    here("fig", outfile),
+    plot = p,
+    width = 7.5, height = 5,
+    device = cairo_pdf
+  )
+}
+## Dem
+plot_coefs_single_party(
+  model_list = lm_vtchoice_rep_star,
+  outfile = "coefplot_vtdem_star.pdf",
+  key_terms = key_terms
+)
+
+## Rep
+plot_coefs_single_party(
+  model_list = lm_vtchoice_rep_star,
+  outfile = "coefplot_vtrep_star.pdf",
   key_terms = key_terms
 )

@@ -306,3 +306,45 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
     )
   return(p_list)
 }
+
+## Variable order
+order_vec <- c(
+  ## main var
+  "Within-operational incongruity",
+  "Symbolic-operational incongruity",
+  "Republican",
+  "Independent",
+  "Within-operational incongruity x Republican",
+  "Within-operational incongruity x Independent",
+  "Symbolic-operational incongruity x Republican",
+  "Symbolic-operational incongruity x Independent",
+  
+  ## Controls
+  "Strong partisan",
+  "Not very strong partisan",
+  "Leaning partisan",
+  
+  "News interest: most of the time",
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  "Woman", "Other gender",
+  
+  "Age",
+  
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  "No High school", "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  "Protestant", "Catholic", "Jewish", "Other religion",
+  
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)

@@ -12,10 +12,10 @@ names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 ## Note that opr is continuous but sym-opr is binary.
 inc_cor <- function(df, group_label = "All") {
   df %>%
-    filter(!is.na(SE_G), !is.na(inc_lca_basic)) %>%
+    filter(!is.na(negative_lzstar), !is.na(inc_lca_basic)) %>%
     summarise(
       n = n(),
-      cor = cor(SE_G, inc_lca_basic),
+      cor = cor(negative_lzstar, inc_lca_basic),
       .groups = "drop"
     ) %>%
     mutate(group = group_label)
