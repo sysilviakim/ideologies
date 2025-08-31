@@ -7,15 +7,39 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 
 # Descriptives =================================================================
-## Within-operational Ideology
+## Within-operational ideology
 ces_final %>%
   map_dbl(~ round(prop.table(table(.x$inc_lzstar))[[2]] * 100, digits = 1))
 
-## Symbolic-operational Ideology
+## Symbolic-operational ideology
 ces_final %>%
   map_dbl(~ round(prop.table(table(.x$inc_lca_basic))[[2]] * 100, digits = 1))
 
 ## Conditional probability statements by partisanship? -------------------------
+## Within-operational ideology
+ces_final %>%
+  map(~ round(prop.table(table(.x$inc_lzstar, .x$pid3)) * 100, digits = 2))
+
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lzstar", 1, "pid3", "Democrat", na_policy = "drop_any"
+    )
+  )
+
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lzstar", 1, "pid3", "Independent", na_policy = "drop_any"
+    )
+  )
+
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lzstar", 1, "pid3", "Republican", na_policy = "drop_any"
+    )
+  )
 
 ## Symbolic-operational ideology
 ces_final %>%
