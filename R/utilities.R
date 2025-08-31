@@ -45,6 +45,46 @@ issue_areas <- c(
   "environment_clean", "environment_efficiency", "minimum_wage"
 )
 
+key_terms <- c(
+  # incongruity
+  "Within-operational incongruity",
+  "Symbolic-operational incongruity",
+  # Partisanship
+  "Independent", "Republican",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan",
+  
+  # News interest
+  "News interest: some of the time",
+  "News interest: only now and then",
+  "News interest: hardly at all",
+  "News interest: don't know",
+  
+  # Gender
+  "Woman", "Other gender",
+  
+  # Age
+  "Age",
+  
+  # Race
+  "Black", "Hispanic/Latino", "Asian", "Other race",
+  
+  # Education
+  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  
+  # Religion
+  "Catholic", "Jewish", "Other religion",
+  
+  # Media use
+  "Did not watch TV in the past 24 hours",
+  "Did not read newspaper in the past 24 hours",
+  
+  # Income
+  "Income: 50k to 100k",
+  "Income: 100k to 150k",
+  "Income: 150k or more",
+  "Income: Prefer not to say"
+)
+
 # Custom functions =============================================================
 ## Copied from github.com/sysilviakim/Kmisc
 pretty_condprob <- function(df, A_var, A_val, B_var, B_val,
@@ -71,41 +111,66 @@ pretty_condprob <- function(df, A_var, A_val, B_var, B_val,
 }
 
 ## Coefficient renaming
-rename_lmterm <- function(x) {
-  x %>%
-    mutate(
-      term = case_when(
-        term == "incongruity:pid3Democrat" ~ "Incongruity x Democrat",
-        term == "incongruity:pid3Independent" ~ "Incongruity x Independent",
-        term == "incongruity:pid3Republican" ~ "Incongruity x Republican",
-        term == "incongruity" ~ "Incongruity",
-        term == "pid3Democrat" ~ "Democrat",
-        term == "pid3Independent" ~ "Independent",
-        term == "pid3Republican" ~ "Republican",
-        term == "pid_strengthStrong" ~ "Strong partisan",
-        term == "pid_strengthNot very strong" ~ "Not very strong partisan",
-        term == "pid_strengthLean" ~ "Leaning partisan",
-        term == "newsintSome of the time" ~ "News interest: some of the time",
-        term == "newsintOnly now and then" ~ "News interest: only now and then",
-        term == "newsintHardly at all" ~ "News interest: hardly at all",
-        term == "newsintDon't know" ~ "News interest: don't know",
-        term == "genderWoman" ~ "Woman",
-        term == "genderOther" ~ "Other gender",
-        term == "raceOther" ~ "Other race",
-        term == "age" ~ "Age",
-        term == "religionOther" ~ "Other religion",
-        term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
-        term == "media_newspaperNot" ~
-          "Did not read newspaper in the past 24 hours",
-        ## grepl("^state", term) ~ gsub("state", "", term),
-        grepl("^educ", term) ~ gsub("educ", "", term),
-        grepl("^income", term) ~ gsub("income", "Income: ", term),
-        ## gsub("\\$", "\\\\\\$", term)?
-        grepl("^race", term) ~ gsub("race", "", term),
-        grepl("^religion", term) ~ gsub("religion", "", term),
-        TRUE ~ term
-      )
-    )
+rename_lmterm <- function(df) {
+  df %>%
+    mutate(term = case_when(
+      term == "inc_lzstar" ~ "Within-operational incongruity",
+      term == "inc_lz" ~ "Within-operational incongruity",
+      term == "inc_lca_basic" ~ "Symbolic-operational incongruity",
+      term == "inc_lca_covariates" ~ "Symbolic-operational incongruity",
+      term == "inc_lzstar:pid3Republican" ~ "Within-operational incongruity x Repulican",
+      term == "inc_lzstar:pid3Democrat" ~ "Within-operational incongruity x Democrat",
+      term == "inc_lzstar:pid3Independent" ~ "Within-operational incongruity x Independent",
+      term == "inc_lz:pid3Republican" ~ "Within-operational incongruity x Repulican",
+      term == "inc_lz:pid3Democrat" ~ "Within-operational incongruity x Democrat",
+      term == "inc_lz:pid3Independent" ~ "Within-operational incongruity x Independent",
+      term == "inc_lca_basic:pid3Republican" ~ "Symbolic-operational incongruity x Repulican",
+      term == "inc_lca_basic:pid3Democrat" ~ "Symbolic-operational incongruity x Democrat",
+      term == "inc_lca_basic:pid3Independent" ~ "Symbolic-operational incongruity x Independent",
+      term == "inc_lca_covariates:pid3Republican" ~ "Symbolic-operational incongruity x Repulican",
+      term == "inc_lca_covariates:pid3Democrat" ~ "Symbolic-operational incongruity x Democrat",
+      term == "inc_lca_covariates:pid3Independent" ~ "Symbolic-operational incongruity x Independent",
+      term == "pid3Republican:inc_lca_basic" ~ "Symbolic-operational incongruity x Repulican",
+      term == "pid3Democrat:inc_lca_basic" ~ "Symbolic-operational incongruity x Democrat",
+      term == "pid3Independent:inc_lca_basic" ~ "Symbolic-operational incongruity x Independent",
+      term == "pid3Republican" ~ "Republican",
+      term == "pid3Democrat" ~ "Democrat",
+      term == "pid3Independent" ~ "Independent",
+      term == "pid_strengthStrong" ~ "Strong partisan",
+      term == "pid_strengthNot very strong" ~ "Not very strong partisan",
+      term == "pid_strengthLean" ~ "Leaning partisan",
+      term == "genderWoman" ~ "Woman",
+      term == "genderOther" ~ "Other gender",
+      term == "raceBlack" ~ "Black",
+      term == "raceHispanic/Latino" ~ "Hispanic/Latino",
+      term == "raceAsian" ~ "Asian",
+      term == "raceOther" ~ "Other race",
+      term == "educNo HS" ~ "No High school",
+      term == "educHigh school graduate" ~ "High school graduate",
+      term == "educSome college" ~ "Some college",
+      term == "educ2-year" ~ "2-year",
+      term == "educ4-year" ~ "4-year",
+      term == "educPost-grad" ~ "Post-grad",
+      term == "religionProtestant" ~ "Protestant",
+      term == "religionCatholic" ~ "Catholic",
+      term == "religionJewish" ~ "Jewish",
+      term == "religionOther" ~ "Other religion",
+      term == "newsintMost of the time" ~ "News interest: most of the time",
+      term == "newsintSome of the time" ~ "News interest: some of the time",
+      term == "newsintOnly now and then" ~ "News interest: only now and then",
+      term == "newsintHardly at all" ~ "News interest: hardly at all",
+      term == "newsintDon't know" ~ "News interest: don't know",
+      term == "media_tvwatched" ~ "Media: TV",
+      term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
+      term == "media_newspaperread" ~ "Media: Newspaper",
+      term == "media_newspaperNot" ~ "Did not read newspaper in the past 24 hours",
+      term == "income50k to 100k" ~ "Income: 50k to 100k",
+      term == "income100k to 150k" ~ "Income: 100k to 150k",
+      term == "income150k or more" ~ "Income: 150k or more",
+      term == "incomePrefer not to say" ~ "Income: Prefer not to say",
+      term == "age" ~ "Age",
+      TRUE ~ term 
+    ))
 }
 
 ## Over-time plot wrapper
