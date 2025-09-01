@@ -120,7 +120,7 @@ stargazer(
   dep.var.caption = "Within-Operational Incongruity",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant", "Strong partisan"),
+  omit = c("^state", "Constant"),
   digits = 3,
   float = FALSE,
   ## res. std. error and f-stat omit
@@ -216,7 +216,7 @@ stargazer(
   dep.var.caption = "Within-Operational Incongruity(lz_star)",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant", "Strong partisan"),
+  omit = c("^state", "Constant"),
   digits = 3,
   float = FALSE,
   ## res. std. error and f-stat omit
@@ -316,7 +316,7 @@ stargazer(
   dep.var.caption = "Symbolic-Operational Incongruity",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant", "Strong partisan"),
+  omit = c("^state", "Constant"),
   digits = 3,
   float = FALSE,
   ## res. std. error and f-stat omit
@@ -433,7 +433,7 @@ stargazer(
   star.cutoffs = c(0.05, 0.01, 0.001),
   header = FALSE,
   no.space = TRUE,
-  omit = c("^state", "Constant", "Strong partisan"),
+  omit = c("^state", "Constant"),
   order = order_vec,
   out = here("tab", "lm_turnout_lz.tex")
 )
@@ -537,7 +537,7 @@ stargazer(
   star.cutoffs = c(0.05, 0.01, 0.001),
   header = FALSE,
   no.space = TRUE,
-  omit = c("^state", "Constant", "Strong partisan"),
+  omit = c("^state", "Constant"),
   order = order_vec,
   out = here("tab", "lm_turnout_star.tex")
 )
@@ -788,7 +788,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom",
     plot.title.position = "plot",
-    plot.title = element_text(hjust = 0.5),  # 가운데 정렬
+    plot.title = element_text(hjust = 0.5),
     plot.margin = margin(t = 20, r = 10, b = 10, l = 10)
   )
 

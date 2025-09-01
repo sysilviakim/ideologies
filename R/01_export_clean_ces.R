@@ -333,7 +333,7 @@ ces_succinct <- ces_succinct %>%
         ),
         pid3 = factor(
           pid3,
-          levels = c("Democrat", "Independent", "Republican")
+          levels = c( "Independent", "Democrat", "Republican")
         ),
         symbolic = case_when(
           grepl("Liberal", ideo7) ~ "Liberal",
