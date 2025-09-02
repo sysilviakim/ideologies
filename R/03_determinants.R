@@ -6,6 +6,24 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
   clean_names()
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 
+## Quickly create pid_strength_full and relevel existing pid_strength
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        pid3 = fct_relevel(
+          ## Democrat as baseline again
+          pid3, "Democrat", "Independent", "Republican"
+        ),
+        pid_strength_full = pid_strength,
+        ## Put independents and leaners in a single category
+        pid_strength = fct_collapse(
+          pid_strength,
+          "Independents/Leaners" = c("Independent", "Lean")
+        ),
+      )
+  )
+
 # Descriptives =================================================================
 ## Within-operational ideology
 ces_final %>%
@@ -23,21 +41,24 @@ ces_final %>%
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
-      .x, "inc_lzstar", 1, "pid3", "Democrat", na_policy = "drop_any"
+      .x, "inc_lzstar", 1, "pid3", "Democrat",
+      na_policy = "drop_any"
     )
   )
 
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
-      .x, "inc_lzstar", 1, "pid3", "Independent", na_policy = "drop_any"
+      .x, "inc_lzstar", 1, "pid3", "Independent",
+      na_policy = "drop_any"
     )
   )
 
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
-      .x, "inc_lzstar", 1, "pid3", "Republican", na_policy = "drop_any"
+      .x, "inc_lzstar", 1, "pid3", "Republican",
+      na_policy = "drop_any"
     )
   )
 
@@ -48,21 +69,24 @@ ces_final %>%
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
-      .x, "inc_lca_basic", 1, "pid3", "Democrat", na_policy = "drop_any"
-      )
-    )
-
-temp <- ces_final %>%
-  map(
-    ~ pretty_condprob(
-      .x, "inc_lca_basic", 1, "pid3", "Independent", na_policy = "drop_any"
+      .x, "inc_lca_basic", 1, "pid3", "Democrat",
+      na_policy = "drop_any"
     )
   )
 
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
-      .x, "inc_lca_basic", 1, "pid3", "Republican", na_policy = "drop_any"
+      .x, "inc_lca_basic", 1, "pid3", "Independent",
+      na_policy = "drop_any"
+    )
+  )
+
+temp <- ces_final %>%
+  map(
+    ~ pretty_condprob(
+      .x, "inc_lca_basic", 1, "pid3", "Republican",
+      na_policy = "drop_any"
     )
   )
 
@@ -82,20 +106,22 @@ temp <- ces_final %>%
 ## No evidence to reject the null in 2014: p-value = 0.2478
 ## In all other years, Republicans are more likely to be incongruent via
 ## a simple t-test (when other variables are accounted for, 2014 also)
-#ces_final %>%
+# ces_final %>%
 #  map(~ .x %>% filter(pid3 != "Independent")) %>%
 #  map(~ t.test(.x$incongruity ~ .x$pid3))
 
 # What determines incongruity? =================================================
 ## With-in operational ideology-------------------------------------------------
 ### lz ver. -------------------------------------------------------------------
-lm_opr_inc <- ces_final  %>%
+lm_opr_inc <- ces_final %>%
   map(
     ~ lm(
       inc_lz ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x  ))
+      data = .x
+    )
+  )
 lm_opr_inc %>% map(summary)
 lm_opr_inc <- lm_opr_inc %>%
   imap(
@@ -169,9 +195,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -179,19 +207,21 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_opr_determinants.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 ### lzstar ver ----------------------------------------------------------------
-lm_opr_inc_star <- ces_final  %>%
+lm_opr_inc_star <- ces_final %>%
   map(
     ~ lm(
       inc_lzstar ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x  ))
+      data = .x
+    )
+  )
 lm_opr_inc_star %>% map(summary)
 lm_opr_inc_star <- lm_opr_inc_star %>%
   imap(
@@ -265,9 +295,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -275,13 +307,13 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 ## Symbolic-Operational---------------------------------------------------------
-lm_lca_inc <- ces_final  %>%
+lm_lca_inc <- ces_final %>%
   map(
     ~ lm(
       inc_lca_basic ~ pid3 +
@@ -362,9 +394,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -372,9 +406,9 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_lca_determinants.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 
@@ -471,9 +505,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -481,9 +517,9 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_turnout_lz.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 ### in_lzstar.ver -------------------------------------------------------------
 lm_turnout_star <- ces_final %>%
@@ -575,9 +611,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -585,9 +623,9 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_turnout_star.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 
@@ -679,9 +717,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -689,9 +729,9 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_donation_lz.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 
@@ -780,9 +820,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high), height = 0.2,
-                 position = position_dodge(width = 0.6)) +
-  labs( x = "Coefficient Estimate", y = NULL) +
+  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+    height = 0.2,
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -793,7 +835,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_donation_star.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
