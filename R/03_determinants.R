@@ -33,11 +33,33 @@ ces_final %>%
 ces_final %>%
   map_dbl(~ round(prop.table(table(.x$inc_lca_basic))[[2]] * 100, digits = 1))
 
+## table
+within <- ces_final %>%
+  map_dbl(~ round(prop.table(table(.x$inc_lzstar))[[2]] * 100, 1))
+symop <- ces_final %>%
+  map_dbl(~ round(prop.table(table(.x$inc_lca_basic))[[2]] * 100, 1))
+
+col_lab <- sub("^yr", "", names(within))
+tab <- rbind("Within-operational incongruence"   = within,
+             "Symbolic-operational incongruence" = symop)
+colnames(tab) <- col_lab
+stargazer(
+  tab,
+  summary = FALSE,
+  rownames = TRUE,
+  digits = 1,
+  float = FALSE,
+  no.space = TRUE,
+  header = FALSE,
+  out = here("tab", "inc_ratios.tex")
+)
+
 ## Conditional probability statements by partisanship? -------------------------
-## Within-operational ideology
+## Within-operational ideology by pid3
 ces_final %>%
   map(~ round(prop.table(table(.x$inc_lzstar, .x$pid3)) * 100, digits = 2))
 
+## Conditional prob by pid3
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
@@ -66,6 +88,7 @@ temp <- ces_final %>%
 ces_final %>%
   map(~ round(prop.table(table(.x$inc_lca_basic, .x$pid3)) * 100, digits = 2))
 
+## Conditional prob by pid3
 temp <- ces_final %>%
   map(
     ~ pretty_condprob(
@@ -89,6 +112,78 @@ temp <- ces_final %>%
       na_policy = "drop_any"
     )
   )
+
+## Tables
+pid_order <- c("Democrat","Independent","Republican")
+
+### Within-opr inc share by pid3
+within_mat <- sapply(
+  ces_final,
+  function(d) {
+    tb <- round(prop.table(table(d$inc_lzstar, d$pid3)) * 100, digits = 2)
+    tb["1", pid_order]
+  }
+)
+
+rownames(within_mat) <- pid_order
+colnames(within_mat) <- sub("^yr","", names(ces_final))
+
+stargazer(
+  round(within_mat, 2),
+  summary=FALSE, rownames=TRUE, digits=2,
+  float=FALSE, no.space=TRUE, header=FALSE,
+  out=here("tab","sum_lzstar_pid3.tex")
+)
+
+### Sym-opr inc share by pid3
+symop_mat <- sapply(
+  ces_final,
+  function(d) {
+    tb <- round(prop.table(table(d$inc_lca_basic, d$pid3)) * 100, digits = 2)
+    tb["1", pid_order]
+  }
+)
+rownames(symop_mat) <- pid_order
+colnames(symop_mat) <- sub("^yr","", names(ces_final))
+
+stargazer(
+  round(symop_mat, 2),
+  summary=FALSE, rownames=TRUE, digits=2,
+  float=FALSE, no.space=TRUE, header=FALSE,
+  out=here("tab","sum_lca_pid3.tex")
+)
+
+### Within-operational
+within_mat <- sapply(
+  ces_final,
+  function(d) {
+    pt <- prop.table(table(d$inc_lzstar, d$pid3), margin = 2) * 100
+    pt["1", pid_order]
+  }
+)
+
+### Symbolic-operational
+symop_mat <- sapply(
+  ces_final,
+  function(d) {
+    pt <- prop.table(table(d$inc_lca_basic, d$pid3), margin = 2) * 100
+    pt["1", pid_order]
+  }
+)
+
+dir.create(here("tab"), recursive = TRUE, showWarnings = FALSE)
+stargazer(
+  round(tab_within, 1),
+  summary=FALSE, rownames=TRUE, digits=1, float=FALSE, no.space=TRUE, header=FALSE,
+  out=here("tab","cond_lzstar_pid3.tex")
+)
+
+stargazer(
+  round(tab_symop, 1),
+  summary=FALSE, rownames=TRUE, digits=1, float=FALSE, no.space=TRUE, header=FALSE,
+  out=here("tab","cond_lca_pid3.tex")
+)
+
 
 ## Note that if we keep NA values, the numbers are vastly different
 ## Symbolic independents + missing values in policies (we did not impute)
@@ -160,9 +255,6 @@ stargazer(
 )
 
 ## Coefficient plot
-font_add(family = "Times New Roman", regular = "times.ttf")
-showtext_auto()
-
 coef_plot_data <- imap_dfr(
   lm_opr_inc,
   ~ {
@@ -260,7 +352,7 @@ stargazer(
 )
 
 ## Coefficient plot
-font_add(family = "Times New Roman", regular = "times.ttf")
+font_add(family = "Times New Roman", regular = "Times New Roman.ttf")
 showtext_auto()
 
 coef_plot_data <- imap_dfr(
