@@ -1,6 +1,5 @@
 source(here::here("R", "utilities.R"))
-source(here::here("R", "rename_lmterm.R"))
-source(here::here("R", "Key_terms.R"))
+
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
 crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
@@ -91,19 +90,38 @@ candidate_party <- c(
 
 recode_vote_past <- function(df, year_key) {
   vote_map <- vote_code_full[[year_key]]
-  
+
   df <- df %>%
     mutate(
       candidate = vote_map[as.character(participation_turnout_past)],
       vote_choice = candidate_party[candidate],
       vote_choice = factor(vote_choice, levels = c("Democrat", "Republican", "Other"))
     )
-  
+
   return(df)
 }
+
 ces_final <- ces_final %>%
   imap(
     ~ recode_vote_past(.x, .y)
+  )
+
+## Quickly create pid_strength_full and relevel existing pid_strength
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        pid3 = fct_relevel(
+          ## Democrat as baseline again
+          pid3, "Democrat", "Independent", "Republican"
+        ),
+        pid_strength_full = pid_strength,
+        ## Put independents and leaners in a single category
+        pid_strength = fct_collapse(
+          pid_strength,
+          "Independents/Leaners" = c("Independent", "Lean")
+        ),
+      )
   )
 
 ## What % of people make aligned vote choice? ----------------------------------
@@ -130,11 +148,11 @@ aligned_summary <- ces_final %>%
       summarise(
         year = gsub("yr", "", .y),
         dem_pct = mean(dem_aligned[pid3 == "Democrat"], na.rm = TRUE) * 100,
-        dem_n   = sum(pid3 == "Democrat", na.rm = TRUE),
+        dem_n = sum(pid3 == "Democrat", na.rm = TRUE),
         rep_pct = mean(rep_aligned[pid3 == "Republican"], na.rm = TRUE) * 100,
-        rep_n   = sum(pid3 == "Republican", na.rm = TRUE),
+        rep_n = sum(pid3 == "Republican", na.rm = TRUE),
         all_pct = mean(aligned_vote, na.rm = TRUE) * 100,
-        all_n   = n()
+        all_n = n()
       )
   )
 
@@ -143,11 +161,11 @@ aligned_summary_fmt <- aligned_summary %>%
   select(
     year,
     `Democrat (%)` = dem_pct,
-    `Democrat N`   = dem_n,
+    `Democrat N` = dem_n,
     `Republican (%)` = rep_pct,
-    `Republican N`   = rep_n,
+    `Republican N` = rep_n,
     `All (%)` = all_pct,
-    `N`   = all_n
+    `N` = all_n
   )
 
 stargazer(
@@ -163,38 +181,43 @@ stargazer(
 
 ## Does incongruity make difference in vote choice? ----------------------------
 # add aligned_vote
-ces_final <- map(ces_final, ~ .x %>%
-                   mutate(
-                     aligned_vote = case_when(
-                       pid3 == "Democrat" & vote_choice == "Democrat" ~ 1,
-                       pid3 == "Republican" & vote_choice == "Republican" ~ 1,
-                       TRUE ~ 0
-                     )
-                   ))
-### lz ver. ---------------------------------------------------
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        aligned_vote = case_when(
+          pid3 == "Democrat" & vote_choice == "Democrat" ~ 1,
+          pid3 == "Republican" & vote_choice == "Republican" ~ 1,
+          TRUE ~ 0
+        )
+      )
+  )
+
+### lz ver. --------------------------------------------------------------------
 run_party_model <- function(data_list, party) {
   data_list %>%
-    imap(~ {
-      mod <- lm(
-        aligned_vote ~ inc_lz + inc_lca_basic +
-          pid_strength + newsint + gender + age + race + educ + religion +
-          media_tv + media_newspaper + state + income,
-        data = filter(.x, pid3 == party)
-      )
-      names(mod$coefficients) <- tibble(term = names(mod$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      
-      list(
-        model = mod,
-        se_robust = sqrt(diag(vcovHC(mod, type = "HC0")))
-      )
-    })
+    imap(
+      ~ {
+        mod <- lm(
+          aligned_vote ~ inc_lz + inc_lca_basic +
+            pid_strength + newsint + gender + age + race + educ + religion +
+            media_tv + media_newspaper + state + income,
+          data = filter(.x, pid3 == party)
+        )
+        names(mod$coefficients) <- tibble(term = names(mod$coefficients)) %>%
+          rename_lmterm() %>%
+          .$term
+
+        list(
+          model = mod,
+          se_robust = sqrt(diag(vcovHC(mod, type = "HC0")))
+        )
+      }
+    )
 }
 
 lm_vtchoice_dem <- run_party_model(ces_final, "Democrat")
 lm_vtchoice_rep <- run_party_model(ces_final, "Republican")
-
 
 fix_order <- function(model_list, desired_order) {
   all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
@@ -247,50 +270,54 @@ stargazer(
 ## Coefficient plot
 plot_coefs_single_party <- function(model_list, outfile, key_terms) {
   coef_plot_data <- imap_dfr(
-  model_list,
-  ~ {
-    coefs <- coef(.x$model)
-    se <- .x$se_robust
-    tibble(
-      term = names(coefs),
-      estimate = coefs,
-      conf.low = coefs - qnorm(0.975) * se,
-      conf.high = coefs + qnorm(0.975) * se,
-      year = gsub("yr", "", .y)
-    ) %>%
-      filter(term != "(Intercept)")
-  }
-)
-
-coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-  rename_lmterm() %>%
-  .$term
-
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% key_terms) %>%
-  mutate(term = factor(term, levels = rev(key_terms)))
-
-p <- ggplot(coef_plot_data_filtered,
-            aes(x = estimate, y = term, color = year)) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2, position = position_dodge(width = 0.6)) +
-  labs(
-    x = "Coefficient Estimate",
-    y = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
+    model_list,
+    ~ {
+      coefs <- coef(.x$model)
+      se <- .x$se_robust
+      tibble(
+        term = names(coefs),
+        estimate = coefs,
+        conf.low = coefs - qnorm(0.975) * se,
+        conf.high = coefs + qnorm(0.975) * se,
+        year = gsub("yr", "", .y)
+      ) %>%
+        filter(term != "(Intercept)")
+    }
   )
 
-ggsave(
-  here("fig", outfile),
-  plot = p,
-  width = 7.5, height = 5,
-  device = cairo_pdf
-)
+  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+    rename_lmterm() %>%
+    .$term
+
+  coef_plot_data_filtered <- coef_plot_data %>%
+    filter(term %in% key_terms) %>%
+    mutate(term = factor(term, levels = rev(key_terms)))
+
+  p <- ggplot(
+    coef_plot_data_filtered,
+    aes(x = estimate, y = term, color = year, shape = year)
+  ) +
+    scale_color_viridis_d(direction = -1, end = 0.85) + 
+    geom_point(position = position_dodge(width = 0.6)) +
+    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+      height = 0.2, position = position_dodge(width = 0.6)
+    ) +
+    labs(
+      x = "Coefficient Estimate",
+      y = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(
+      text = element_text(family = "Times New Roman"),
+      legend.position = "bottom"
+    )
+
+  ggsave(
+    here("fig", outfile),
+    plot = p,
+    width = 7.5, height = 6,
+    device = cairo_pdf
+  )
 }
 ## Dem
 plot_coefs_single_party(
@@ -319,7 +346,7 @@ run_party_model_star <- function(data_list, party) {
       names(mod$coefficients) <- tibble(term = names(mod$coefficients)) %>%
         rename_lmterm() %>%
         .$term
-      
+
       list(
         model = mod,
         se_robust = sqrt(diag(vcovHC(mod, type = "HC0")))
@@ -396,20 +423,24 @@ plot_coefs_single_party <- function(model_list, outfile, key_terms) {
         filter(term != "(Intercept)")
     }
   )
-  
+
   coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
     rename_lmterm() %>%
     .$term
-  
+
   coef_plot_data_filtered <- coef_plot_data %>%
     filter(term %in% key_terms) %>%
     mutate(term = factor(term, levels = rev(key_terms)))
-  
-  p <- ggplot(coef_plot_data_filtered,
-              aes(x = estimate, y = term, color = year)) +
+
+  p <- ggplot(
+    coef_plot_data_filtered,
+    aes(x = estimate, y = term, color = year, shape = year)
+  ) +
+    scale_color_viridis_d(direction = -1, end = 0.85) +
     geom_point(position = position_dodge(width = 0.6)) +
     geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                   height = 0.2, position = position_dodge(width = 0.6)) +
+      height = 0.2, position = position_dodge(width = 0.6)
+    ) +
     labs(
       x = "Coefficient Estimate",
       y = NULL
@@ -418,18 +449,22 @@ plot_coefs_single_party <- function(model_list, outfile, key_terms) {
     theme(
       text = element_text(family = "Times New Roman"),
       legend.position = "bottom"
-    )
-  
+    ) + 
+    scale_x_continuous(limits = c(-0.4, 0.4)) + 
+    ## Only one row in legend
+    guides(color = guide_legend(nrow = 1))
+
   ggsave(
     here("fig", outfile),
     plot = p,
-    width = 7.5, height = 5,
+    width = 7.5, height = 6,
     device = cairo_pdf
   )
 }
+
 ## Dem
 plot_coefs_single_party(
-  model_list = lm_vtchoice_rep_star,
+  model_list = lm_vtchoice_dem_star,
   outfile = "coefplot_vtdem_star.pdf",
   key_terms = key_terms
 )

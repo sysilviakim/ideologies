@@ -40,8 +40,10 @@ symop <- ces_final %>%
   map_dbl(~ round(prop.table(table(.x$inc_lca_basic))[[2]] * 100, 1))
 
 col_lab <- sub("^yr", "", names(within))
-tab <- rbind("Within-operational incongruence"   = within,
-             "Symbolic-operational incongruence" = symop)
+tab <- rbind(
+  "Within-operational incongruence" = within,
+  "Symbolic-operational incongruence" = symop
+)
 colnames(tab) <- col_lab
 stargazer(
   tab,
@@ -114,7 +116,7 @@ temp <- ces_final %>%
   )
 
 ## Tables
-pid_order <- c("Democrat","Independent","Republican")
+pid_order <- c("Democrat", "Independent", "Republican")
 
 ### Within-opr inc share by pid3
 within_mat <- sapply(
@@ -126,13 +128,13 @@ within_mat <- sapply(
 )
 
 rownames(within_mat) <- pid_order
-colnames(within_mat) <- sub("^yr","", names(ces_final))
+colnames(within_mat) <- sub("^yr", "", names(ces_final))
 
 stargazer(
   round(within_mat, 2),
-  summary=FALSE, rownames=TRUE, digits=2,
-  float=FALSE, no.space=TRUE, header=FALSE,
-  out=here("tab","sum_lzstar_pid3.tex")
+  summary = FALSE, rownames = TRUE, digits = 2,
+  float = FALSE, no.space = TRUE, header = FALSE,
+  out = here("tab", "sum_lzstar_pid3.tex")
 )
 
 ### Sym-opr inc share by pid3
@@ -144,13 +146,13 @@ symop_mat <- sapply(
   }
 )
 rownames(symop_mat) <- pid_order
-colnames(symop_mat) <- sub("^yr","", names(ces_final))
+colnames(symop_mat) <- sub("^yr", "", names(ces_final))
 
 stargazer(
   round(symop_mat, 2),
-  summary=FALSE, rownames=TRUE, digits=2,
-  float=FALSE, no.space=TRUE, header=FALSE,
-  out=here("tab","sum_lca_pid3.tex")
+  summary = FALSE, rownames = TRUE, digits = 2,
+  float = FALSE, no.space = TRUE, header = FALSE,
+  out = here("tab", "sum_lca_pid3.tex")
 )
 
 ### Within-operational
@@ -174,14 +176,14 @@ symop_mat <- sapply(
 dir.create(here("tab"), recursive = TRUE, showWarnings = FALSE)
 stargazer(
   round(tab_within, 1),
-  summary=FALSE, rownames=TRUE, digits=1, float=FALSE, no.space=TRUE, header=FALSE,
-  out=here("tab","cond_lzstar_pid3.tex")
+  summary = FALSE, rownames = TRUE, digits = 1, float = FALSE, no.space = TRUE, header = FALSE,
+  out = here("tab", "cond_lzstar_pid3.tex")
 )
 
 stargazer(
   round(tab_symop, 1),
-  summary=FALSE, rownames=TRUE, digits=1, float=FALSE, no.space=TRUE, header=FALSE,
-  out=here("tab","cond_lca_pid3.tex")
+  summary = FALSE, rownames = TRUE, digits = 1, float = FALSE, no.space = TRUE, header = FALSE,
+  out = here("tab", "cond_lca_pid3.tex")
 )
 
 
@@ -206,8 +208,9 @@ temp <- ces_final %>%
 #  map(~ t.test(.x$incongruity ~ .x$pid3))
 
 # What determines incongruity? =================================================
-## With-in operational ideology-------------------------------------------------
-### lz ver. -------------------------------------------------------------------
+## Within-operational ideology--------------------------------------------------
+
+### lz ver. --------------------------------------------------------------------
 lm_opr_inc <- ces_final %>%
   map(
     ~ lm(
@@ -372,7 +375,6 @@ coef_plot_data <- imap_dfr(
   }
 )
 
-
 coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
   rename_lmterm() %>%
   .$term
@@ -385,7 +387,13 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
   mutate(term = factor(term))
 
 p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  ggplot(
+    aes(
+      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      color = year, shape = year
+    )
+  ) + 
+  scale_color_viridis_d(direction = -1, end = 0.85) + 
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
@@ -396,11 +404,12 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  )
+  ) + 
+  guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 5,
+  width = 7.5, height = 6,
   device = cairo_pdf
 )
 
@@ -471,7 +480,6 @@ coef_plot_data <- imap_dfr(
   }
 )
 
-
 coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
   rename_lmterm() %>%
   .$term
@@ -484,7 +492,13 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
   mutate(term = factor(term))
 
 p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  ggplot(
+    aes(
+      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      color = year, shape = year
+    )
+  ) + 
+  scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
@@ -495,19 +509,19 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  )
+  ) + 
+  guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_lca_determinants.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 5,
+  width = 7.5, height = 6,
   device = cairo_pdf
 )
-
 
 # Does incongruity affect participation? =======================================
 ## (1) Turnout -----------------------------------------------------------------
 ### Should add two types of incongruity in one model
-### in_lz ver. ---------------------------------------------------------------
+### lz ver. --------------------------------------------------------------------
 lm_turnout <- ces_final %>%
   map(
     ~ lm(
@@ -613,7 +627,8 @@ ggsave(here("fig", "coefplot_turnout_lz.pdf"),
   width = 7.5, height = 5,
   device = cairo_pdf
 )
-### in_lzstar.ver -------------------------------------------------------------
+
+### lzstar ver. ----------------------------------------------------------------
 lm_turnout_star <- ces_final %>%
   map(
     ~ lm(
@@ -651,7 +666,6 @@ base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
   .$term
 
-
 stargazer(
   lm_turnout_star %>% map("model"),
   se = lm_turnout_star %>% map("se_robust"),
@@ -669,7 +683,6 @@ stargazer(
   order = order_vec,
   out = here("tab", "lm_turnout_star.tex")
 )
-
 
 ## Coefficient plot
 coef_plot_data <- imap_dfr(
@@ -701,7 +714,13 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
   mutate(term = factor(term))
 
 p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+  ggplot(
+    aes(
+      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      color = year, shape = year
+    )
+  ) + 
+  scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
@@ -712,19 +731,19 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  )
+  ) + 
+  guides(color = guide_legend(nrow = 1))
 
-ggsave(here("fig", "coefplot_turnout_star.pdf"),
+ggsave(
+  here("fig", "coefplot_turnout_star.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 5,
+  width = 7.5, height = 6,
   device = cairo_pdf
 )
 
-
-
 ## (2) Donation ----------------------------------------------------------------
 ## Mixed results
-### lz ver. ------------------------------------------------------------------
+### lz ver. --------------------------------------------------------------------
 lm_donate <- ces_final %>%
   map(
     ~ lm(
@@ -827,7 +846,7 @@ ggsave(here("fig", "coefplot_donation_lz.pdf"),
 )
 
 
-### lzstar ver. -------------------------------------------------------------
+### lzstar ver. ----------------------------------------------------------------
 lm_donate_star <- ces_final %>%
   map(
     ~ lm(
