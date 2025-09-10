@@ -339,7 +339,7 @@ lm_opr_inc_star <- lm_opr_inc_star %>%
 stargazer(
   lm_opr_inc_star %>% map("model"),
   column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Within-Operational Incongruence(lz_star)",
+  dep.var.caption = "Within-Operational Incongruence",
   ## skip dep.var.labels
   dep.var.labels.include = FALSE,
   omit = c("^state", "Constant"),
@@ -672,7 +672,7 @@ stargazer(
   lm_turnout_star %>% map("model"),
   se = lm_turnout_star %>% map("se_robust"),
   column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "General Election Turnout(lzstar)",
+  dep.var.caption = "General Election Turnout",
   dep.var.labels.include = FALSE,
   omit.stat = c("ser", "f"),
   digits = 3,
@@ -998,7 +998,7 @@ stargazer(
   lm_donate_star %>% map("model"),
   se = lm_donate_star %>% map("se_robust"),
   column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Donation(lzstar)",
+  dep.var.caption = "Donation",
   dep.var.labels.include = FALSE,
   omit = c("^state", "Constant"),
   digits = 3,
