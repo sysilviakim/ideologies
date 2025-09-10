@@ -75,7 +75,7 @@ if (any(!num_cols)) {
 }
 
 # Alignment: first col left, rest right (equivalent to "lrrrrrrr")
-align_vec <- c("l", rep("r", ncol(df_fmt)))
+align_vec <- c("ll", rep("r", ncol(df_fmt) - 1))
 
 tab <- xtable(df_fmt, align = align_vec)
 
