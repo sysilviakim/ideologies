@@ -46,9 +46,9 @@ issue_areas <- c(
 )
 
 key_terms <- c(
-  # incongruity
-  "Within-operational incongruity",
-  "Symbolic-operational incongruity",
+  # incongruence
+  "Within-operational incongruence",
+  "Symbolic-operational incongruence",
   # Partisanship
   "Democrat", "Republican", "Independent",
   "Leaning partisan", "Not very strong partisan", "Strong partisan",
@@ -90,30 +90,30 @@ key_terms <- c(
 rename_lmterm <- function(df) {
   df %>%
     mutate(term = case_when(
-      term == "inc_lzstar" ~ "Within-operational incongruity",
-      term == "inc_lz" ~ "Within-operational incongruity",
-      term == "inc_lca_basic" ~ "Symbolic-operational incongruity",
-      term == "inc_lca_covariates" ~ "Symbolic-operational incongruity",
+      term == "inc_lzstar" ~ "Within-operational incongruence",
+      term == "inc_lz" ~ "Within-operational incongruence",
+      term == "inc_lca_basic" ~ "Symbolic-operational incongruence",
+      term == "inc_lca_covariates" ~ "Symbolic-operational incongruence",
       
-      term == "inc_lzstar:pid3Republican" ~ "Within-operational incongruity x Repulican",
-      term == "inc_lzstar:pid3Democrat" ~ "Within-operational incongruity x Democrat",
-      term == "inc_lzstar:pid3Independent" ~ "Within-operational incongruity x Independent",
+      term == "inc_lzstar:pid3Republican" ~ "Within-operational incongruence x Repulican",
+      term == "inc_lzstar:pid3Democrat" ~ "Within-operational incongruence x Democrat",
+      term == "inc_lzstar:pid3Independent" ~ "Within-operational incongruence x Independent",
       
-      term == "inc_lz:pid3Republican" ~ "Within-operational incongruity x Repulican",
-      term == "inc_lz:pid3Democrat" ~ "Within-operational incongruity x Democrat",
-      term == "inc_lz:pid3Independent" ~ "Within-operational incongruity x Independent",
+      term == "inc_lz:pid3Republican" ~ "Within-operational incongruence x Repulican",
+      term == "inc_lz:pid3Democrat" ~ "Within-operational incongruence x Democrat",
+      term == "inc_lz:pid3Independent" ~ "Within-operational incongruence x Independent",
       
-      term == "inc_lca_basic:pid3Republican" ~ "Symbolic-operational incongruity x Repulican",
-      term == "inc_lca_basic:pid3Democrat" ~ "Symbolic-operational incongruity x Democrat",
-      term == "inc_lca_basic:pid3Independent" ~ "Symbolic-operational incongruity x Independent",
+      term == "inc_lca_basic:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
+      term == "inc_lca_basic:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
+      term == "inc_lca_basic:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
       
-      term == "inc_lca_covariates:pid3Republican" ~ "Symbolic-operational incongruity x Repulican",
-      term == "inc_lca_covariates:pid3Democrat" ~ "Symbolic-operational incongruity x Democrat",
-      term == "inc_lca_covariates:pid3Independent" ~ "Symbolic-operational incongruity x Independent",
+      term == "inc_lca_covariates:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
+      term == "inc_lca_covariates:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
+      term == "inc_lca_covariates:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
       
-      term == "pid3Republican:inc_lca_basic" ~ "Symbolic-operational incongruity x Repulican",
-      term == "pid3Democrat:inc_lca_basic" ~ "Symbolic-operational incongruity x Democrat",
-      term == "pid3Independent:inc_lca_basic" ~ "Symbolic-operational incongruity x Independent",
+      term == "pid3Republican:inc_lca_basic" ~ "Symbolic-operational incongruence x Repulican",
+      term == "pid3Democrat:inc_lca_basic" ~ "Symbolic-operational incongruence x Democrat",
+      term == "pid3Independent:inc_lca_basic" ~ "Symbolic-operational incongruence x Independent",
       
       term == "pid3Republican" ~ "Republican",
       term == "pid3Democrat" ~ "Democrat",
@@ -319,7 +319,7 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
               )
           )
         ## Score for those incongruous - score for those congruous
-        ## Incongruity == 1 - Incongruity == 0
+        ## incongruence == 1 - incongruence == 0
         out <- out %>%
           map_dfr(~ .x[2, -1] - .x[1, -1], .id = "pid3") %>%
           mutate(across(!pid3, ~ round(.x, 3)))
@@ -367,15 +367,15 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
 ## Variable order
 order_vec <- c(
   ## main var
-  "Within-operational incongruity",
-  "Symbolic-operational incongruity",
+  "Within-operational incongruence",
+  "Symbolic-operational incongruence",
   "Democrat",
   "Republican",
   "Independent",
-  "Within-operational incongruity x Republican",
-  "Within-operational incongruity x Independent",
-  "Symbolic-operational incongruity x Republican",
-  "Symbolic-operational incongruity x Independent",
+  "Within-operational incongruence x Republican",
+  "Within-operational incongruence x Independent",
+  "Symbolic-operational incongruence x Republican",
+  "Symbolic-operational incongruence x Independent",
   
   ## Controls
   "Strong partisan",

@@ -409,6 +409,12 @@ pdf(here("fig", "inc_pf_lzstar_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
+p <- overtime_viz(ces_final, "inc_lzstar", "pid3", nudge_y = 0) +
+  scale_y_continuous(limits = c(-0.005, 0.1))
+pdf(here("fig", "inc_pf_lzstar_pid3.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
 ## version with negative pfscores
 p <- overtime_viz(ces_final, "negative_lz", y_label = "") +
   scale_y_continuous(limits = c(-0.5, 0.5))
@@ -442,6 +448,11 @@ dev.off()
 
 p <- overtime_viz(ces_final, "inc_lca_basic", "pid2", digits = 2, negative_adjust = TRUE)
 pdf(here("fig", "inc_lca_basic_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
+p <- overtime_viz(ces_final, "inc_lca_basic", "pid3", digits = 2, negative_adjust = TRUE)
+pdf(here("fig", "inc_lca_basic_pid3.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 

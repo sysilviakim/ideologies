@@ -179,7 +179,7 @@ stargazer(
   out = here("tab", "aligned_vtchoice_summary.tex")
 )
 
-## Does incongruity make difference in vote choice? ----------------------------
+## Does incongruence make difference in vote choice? ----------------------------
 # add aligned_vote
 ces_final <- ces_final %>%
   map(

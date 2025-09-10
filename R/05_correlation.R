@@ -8,7 +8,7 @@ crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
 names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
 
 # Correlation ==================================================================
-## correlation between opr incongruity and sym-opr incongruity -----------------
+## correlation between opr incongruence and sym-opr incongruence -----------------
 ## Note that opr is continuous but sym-opr is binary.
 inc_cor <- function(df, group_label = "All") {
   df %>%
