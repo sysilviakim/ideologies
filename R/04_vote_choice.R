@@ -406,7 +406,7 @@ stargazer(
   out = here("tab", "lm_vtrep_star.tex")
 )
 
-## Coefficient plot
+## Coefficient plot -- full ver.
 plot_coefs_single_party <- function(model_list, outfile, key_terms) {
   coef_plot_data <- imap_dfr(
     model_list,
@@ -474,4 +474,73 @@ plot_coefs_single_party(
   model_list = lm_vtchoice_rep_star,
   outfile = "coefplot_vtrep_star.pdf",
   key_terms = key_terms
+)
+
+## Coefficient plot - succinct ver.
+plot_coefs_single_party <- function(model_list, outfile, sum_terms) {
+  coef_plot_data <- imap_dfr(
+    model_list,
+    ~ {
+      coefs <- coef(.x$model)
+      se <- .x$se_robust
+      tibble(
+        term = names(coefs),
+        estimate = coefs,
+        conf.low = coefs - qnorm(0.975) * se,
+        conf.high = coefs + qnorm(0.975) * se,
+        year = gsub("yr", "", .y)
+      ) %>%
+        filter(term != "(Intercept)")
+    }
+  )
+  
+  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+    rename_lmterm() %>%
+    .$term
+  
+  coef_plot_data_filtered <- coef_plot_data %>%
+    filter(term %in% sum_terms) %>%
+    mutate(term = factor(term, levels = rev(sum_terms)))
+  
+  p <- ggplot(
+    coef_plot_data_filtered,
+    aes(x = estimate, y = term, color = year, shape = year)
+  ) +
+    scale_color_viridis_d(direction = -1, end = 0.85) +
+    geom_point(position = position_dodge(width = 0.6)) +
+    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+                   height = 0.2, position = position_dodge(width = 0.6)
+    ) +
+    labs(
+      x = "Coefficient Estimate",
+      y = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(
+      text = element_text(family = "Times New Roman"),
+      legend.position = "bottom"
+    ) + 
+    scale_x_continuous(limits = c(-0.4, 0.4)) + 
+    ## Only one row in legend
+    guides(color = guide_legend(nrow = 1))
+  
+  ggsave(
+    here("fig", outfile),
+    plot = p,
+    width = 7.5, height = 3,
+    device = cairo_pdf
+  )
+}
+## Dem
+plot_coefs_single_party(
+  model_list = lm_vtchoice_dem_star,
+  outfile = "coefplot_vtdem_star_sum.pdf",
+  sum_terms = sum_terms
+)
+
+## Rep
+plot_coefs_single_party(
+  model_list = lm_vtchoice_rep_star,
+  outfile = "coefplot_vtrep_star_sum.pdf",
+  sum_terms = sum_terms
 )

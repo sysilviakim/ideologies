@@ -85,6 +85,15 @@ key_terms <- c(
   "Income: Prefer not to say"
 )
 
+sum_terms <- c(
+  # incongruence
+  "Within-operational incongruence",
+  "Symbolic-operational incongruence",
+  # Partisanship
+  "Democrat", "Republican", "Independent",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan"
+)
+
 # Custom functions =============================================================
 ## Coefficient renaming
 rename_lmterm <- function(df) {
