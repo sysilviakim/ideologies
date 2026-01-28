@@ -52,32 +52,32 @@ key_terms <- c(
   # Partisanship
   "Democrat", "Republican", "Independent",
   "Leaning partisan", "Not very strong partisan", "Strong partisan",
-  
+
   # News interest
   "News interest: some of the time",
   "News interest: only now and then",
   "News interest: hardly at all",
   "News interest: don't know",
-  
+
   # Gender
   "Woman", "Other gender",
-  
+
   # Age
   "Age",
-  
+
   # Race
   "Black", "Hispanic/Latino", "Asian", "Other race",
-  
+
   # Education
   "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
-  
+
   # Religion
   "Catholic", "Jewish", "Other religion",
-  
+
   # Media use
   "Did not watch TV in the past 24 hours",
   "Did not read newspaper in the past 24 hours",
-  
+
   # Income
   "Income: 50k to 100k",
   "Income: 100k to 150k",
@@ -103,86 +103,71 @@ rename_lmterm <- function(df) {
       term == "inc_lz" ~ "Within-operational incongruence",
       term == "inc_lca_basic" ~ "Symbolic-operational incongruence",
       term == "inc_lca_covariates" ~ "Symbolic-operational incongruence",
-      
       term == "inc_lzstar:pid3Republican" ~ "Within-operational incongruence x Repulican",
       term == "inc_lzstar:pid3Democrat" ~ "Within-operational incongruence x Democrat",
       term == "inc_lzstar:pid3Independent" ~ "Within-operational incongruence x Independent",
-      
       term == "inc_lz:pid3Republican" ~ "Within-operational incongruence x Repulican",
       term == "inc_lz:pid3Democrat" ~ "Within-operational incongruence x Democrat",
       term == "inc_lz:pid3Independent" ~ "Within-operational incongruence x Independent",
-      
       term == "inc_lca_basic:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
       term == "inc_lca_basic:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
       term == "inc_lca_basic:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
-      
       term == "inc_lca_covariates:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
       term == "inc_lca_covariates:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
       term == "inc_lca_covariates:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
-      
       term == "pid3Republican:inc_lca_basic" ~ "Symbolic-operational incongruence x Repulican",
       term == "pid3Democrat:inc_lca_basic" ~ "Symbolic-operational incongruence x Democrat",
       term == "pid3Independent:inc_lca_basic" ~ "Symbolic-operational incongruence x Independent",
-      
       term == "pid3Republican" ~ "Republican",
       term == "pid3Democrat" ~ "Democrat",
       term == "pid3Independent" ~ "Independent",
-      
       term == "pid_strengthStrong" ~ "Strong partisan",
       term == "pid_strengthNot very strong" ~ "Not very strong partisan",
       term == "pid_strengthLean" ~ "Leaning partisan",
       term == "pid_strengthIndependent" ~ "Independent",
-      
       term == "genderWoman" ~ "Woman",
       term == "genderOther" ~ "Other gender",
-      
       term == "raceBlack" ~ "Black",
       term == "raceHispanic/Latino" ~ "Hispanic/Latino",
       term == "raceAsian" ~ "Asian",
       term == "raceOther" ~ "Other race",
-      
       term == "educNo HS" ~ "No High school",
       term == "educHigh school graduate" ~ "High school graduate",
       term == "educSome college" ~ "Some college",
       term == "educ2-year" ~ "2-year",
       term == "educ4-year" ~ "4-year",
       term == "educPost-grad" ~ "Post-grad",
-      
       term == "religionProtestant" ~ "Protestant",
       term == "religionCatholic" ~ "Catholic",
       term == "religionJewish" ~ "Jewish",
       term == "religionOther" ~ "Other religion",
-      
       term == "newsintMost of the time" ~ "News interest: most of the time",
       term == "newsintSome of the time" ~ "News interest: some of the time",
       term == "newsintOnly now and then" ~ "News interest: only now and then",
       term == "newsintHardly at all" ~ "News interest: hardly at all",
       term == "newsintDon't know" ~ "News interest: don't know",
-      
       term == "media_tvwatched" ~ "Media: TV",
       term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
       term == "media_newspaperread" ~ "Media: Newspaper",
       term == "media_newspaperNot" ~ "Did not read newspaper in the past 24 hours",
-      
       term == "income50k to 100k" ~ "Income: 50k to 100k",
       term == "income100k to 150k" ~ "Income: 100k to 150k",
       term == "income150k or more" ~ "Income: 150k or more",
       term == "incomePrefer not to say" ~ "Income: Prefer not to say",
-      
       term == "age" ~ "Age",
-      TRUE ~ term 
+      TRUE ~ term
     ))
 }
 
 ## Over-time plot wrapper
-overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4, 
+overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
                          nudge_y = -0.02, digits = NULL,
                          negative_adjust = FALSE, y_label = "Proportion") {
   if (grepl("_v2", var)) {
     ## Don't plot 2014 but keep it in the x-axis
     dl <- dl[-1]
   }
-  
+
   if (is.null(subgroup)) {
     p <- dl %>%
       map_dfr(
@@ -214,7 +199,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         filter(!!as.name(subgroup) != "Independent") %>%
         mutate(!!as.name(subgroup) := factor(pid3, levels = c("Democrat", "Republican")))
     }
-    
+
     p <- p %>%
       ggplot(
         ., aes(
@@ -224,7 +209,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         )
       )
   }
-  
+
   p <- p +
     geom_line() +
     geom_point() +
@@ -256,28 +241,28 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
       show.legend = FALSE
     ) +
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
-    theme_bw() + 
-    theme_minimal() + 
+    theme_bw() +
+    theme_minimal() +
     scale_x_continuous(limits = c(2014, 2024), breaks = seq(2014, 2024, by = 2))
-  
+
   if (!is.null(digits)) {
     if (!is.numeric(digits)) {
       stop("`digits` must be numeric.")
     }
     scaleFUN <- function(x) sprintf(paste0("%.", digits, "f"), x)
-    p <- p + 
+    p <- p +
       scale_y_continuous(
         limits = c(0, ymax),
         breaks = seq(0, ymax, 0.1),
         labels = scaleFUN
       )
   }
-  
+
   if (isTRUE(negative_adjust)) {
     ## For y-axis labels, add one space
     if (!is.null(digits)) {
       scaleFUN2 <- function(x) sprintf(paste0(" %.", digits, "f"), x)
-      p <- p + 
+      p <- p +
         scale_y_continuous(
           limits = c(0, ymax),
           breaks = seq(0, ymax, 0.1),
@@ -285,13 +270,13 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         )
     }
   }
-  
+
   if (!is.null(subgroup)) {
     if (subgroup %in% c("pid3", "pid2", "symbolic")) {
-      p <- p + 
+      p <- p +
         scale_color_manual(values = pid3_color) +
-        scale_fill_manual(values = pid3_color) + 
-        labs(color = "", fill = "", shape = "") + 
+        scale_fill_manual(values = pid3_color) +
+        labs(color = "", fill = "", shape = "") +
         theme(legend.title = element_blank())
     }
   }
@@ -303,29 +288,33 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
   if (grepl("_v2", var)) {
     areas <- c(areas, "minimum_wage")
   }
-  
+
   temp <- dl %>%
     map(
       ~ {
         out <- .x %>%
           ## group split but keep grouping variable and make it list name
           group_split(pid3, .keep = TRUE) %>%
-          `names<-`({.} %>% map(~ .x$pid3[1]) %>% unlist()) %>%
+          `names<-`({
+            .
+          } %>% map(~ .x$pid3[1]) %>% unlist()) %>%
           map(
-            function(x) x %>%
-              select(-pid3) %>%
-              group_by(!!as.name(var)) %>%
-              summarise(
-                health = mean(health, na.rm = TRUE),
-                gun = mean(gun, na.rm = TRUE),
-                immigration = mean(immigration, na.rm = TRUE),
-                abortion = mean(abortion, na.rm = TRUE),
-                environment = mean(environment, na.rm = TRUE),
-                ## If minimum_wage exists, keep it. Otherwise, skip
-                minimum_wage = if ("minimum_wage" %in% names(.x)) {
-                  mean(minimum_wage, na.rm = TRUE)
-                }
-              )
+            function(x) {
+              x %>%
+                select(-pid3) %>%
+                group_by(!!as.name(var)) %>%
+                summarise(
+                  health = mean(health, na.rm = TRUE),
+                  gun = mean(gun, na.rm = TRUE),
+                  immigration = mean(immigration, na.rm = TRUE),
+                  abortion = mean(abortion, na.rm = TRUE),
+                  environment = mean(environment, na.rm = TRUE),
+                  ## If minimum_wage exists, keep it. Otherwise, skip
+                  minimum_wage = if ("minimum_wage" %in% names(.x)) {
+                    mean(minimum_wage, na.rm = TRUE)
+                  }
+                )
+            }
           )
         ## Score for those incongruous - score for those congruous
         ## incongruence == 1 - incongruence == 0
@@ -339,13 +328,13 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
     bind_rows(.id = "year") %>%
     mutate(year = as.numeric(gsub("yr", "", year))) %>%
     filter(pid3 != "Independent")
-  
+
   if (grepl("_v2", var)) {
     temp <- temp %>%
       ## If year == 2014, make all numbers 0
       mutate(across(health:minimum_wage, ~ ifelse(year == 2014, 0, .x)))
   }
-  
+
   p_list <- areas %>%
     set_names(., .) %>%
     map(
@@ -366,7 +355,7 @@ area_diff_viz <- function(dl, var, ymin = -1, ymax = 1) {
           theme(legend.position = "bottom") +
           scale_fill_manual(values = pid3_color) +
           scale_y_continuous(limits = c(ymin, ymax))
-        pdf_default(p) + 
+        pdf_default(p) +
           theme(legend.title = element_blank())
       }
     )
@@ -385,32 +374,24 @@ order_vec <- c(
   "Within-operational incongruence x Independent",
   "Symbolic-operational incongruence x Republican",
   "Symbolic-operational incongruence x Independent",
-  
+
   ## Controls
   "Strong partisan",
   "Not very strong partisan",
   "Leaning partisan",
   "Independent",
-  
   "News interest: most of the time",
   "News interest: some of the time",
   "News interest: only now and then",
   "News interest: hardly at all",
   "News interest: don't know",
-  
   "Woman", "Other gender",
-  
   "Age",
-  
   "Black", "Hispanic/Latino", "Asian", "Other race",
-  
   "No High school", "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
-  
   "Protestant", "Catholic", "Jewish", "Other religion",
-  
   "Did not watch TV in the past 24 hours",
   "Did not read newspaper in the past 24 hours",
-  
   "Income: 50k to 100k",
   "Income: 100k to 150k",
   "Income: 150k or more",
