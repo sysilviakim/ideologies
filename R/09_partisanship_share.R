@@ -2,7 +2,7 @@ source(here::here("R", "utilities.R"))
 load(here("data", "tidy", "ces_final.Rda"))
 load(here("data", "tidy", "ces_succinct.Rda"))
 
-# 1. Setup & Data Prep ---------------------------------------------------------
+# Setup & Data Prep ---------------------------------------------------------
 df_full <- ces_succinct %>%
   bind_rows(.id = "year_label") %>%
   mutate(year = as.numeric(gsub("yr", "", year_label)))

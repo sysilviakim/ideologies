@@ -403,6 +403,12 @@ pdf(here("fig", "inc_pf_lz_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
+p <- overtime_viz(ces_final, "inc_lz", "pid3", nudge_y = 0) +
+  scale_y_continuous(limits = c(0, 0.015))
+pdf(here("fig", "inc_pf_lz_pid3.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +
   scale_y_continuous(limits = c(-0.005, 0.1))
 pdf(here("fig", "inc_pf_lzstar_pid2.pdf"), width = 7, height = 4)
@@ -439,6 +445,13 @@ p <- overtime_viz(ces_final, "negative_lzstar", "pid2", y_label = "") +
 pdf(here("fig", "inc_pf_lzstar_negative_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
+
+p <- overtime_viz(ces_final, "negative_lzstar", "pid3", y_label = "Incongruence Intensity (-lz*)") +
+  scale_y_continuous(limits = c(-2, 0))
+pdf(here("fig", "inc_pf_lzstar_negative_pid3.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
 
 ## Operational vs. symbolic
 p <- overtime_viz(ces_final, "inc_lca_basic", digits = 2, negative_adjust = TRUE)
