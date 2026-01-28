@@ -34,7 +34,7 @@ crosswalk <- bind_rows(
     filter(merge != "x") %>%
     ## If "merge" column contains a, b, c, or d, merge the rows
     group_by(merge, category) %>%
-    ## Important: if two rows with the same merge value, 
+    ## Important: if two rows with the same merge value,
     ## prioritize the first row
     summarise(
       across(
@@ -168,13 +168,15 @@ ces_succinct <- ces_data %>%
           .[[.y]],
         ## Extra, not complete.cases
         minimum_wage = if (!.y %in% c("yr2014", "yr2024")) {
-          crosswalk %>%  filter(variable == "Raise minimum wage") %>% .[[.y]]
+          crosswalk %>%
+            filter(variable == "Raise minimum wage") %>%
+            .[[.y]]
         } else {
           NULL
         }
-      ) #%>%
-      ## Let's not use this
-      #select(-participation_turnout_past)
+      ) # %>%
+    ## Let's not use this
+    # select(-participation_turnout_past)
   )
 
 ## All renamed?
@@ -196,14 +198,14 @@ ces_succinct <- ces_data %>%
 #     environment_efficiency =
 #       if_else(environment_efficiency == 1, 2, 1)
 #     ## CC18_320a
-#     ## Prohibit state and local governments from publishing the 
+#     ## Prohibit state and local governments from publishing the
 #     ## names and addresses of all gun owners
-#     ## 2018 version: Background checks for all sales, 
+#     ## 2018 version: Background checks for all sales,
 #     ## including at gun shows and over the Internet
 #     # gun_background_check =
 #     #   if_else(gun_background_check == 1, 2, 1)
 #   )
-# 
+#
 # assert_that(
 #   sum(ces_succinct$yr2018$environment_efficiency == "1", na.rm = TRUE) ==
 #     sum(ces_data$yr2018$CC18_415b == 2, na.rm = TRUE)
@@ -333,7 +335,7 @@ ces_succinct <- ces_succinct %>%
         ),
         pid3 = factor(
           pid3,
-          levels = c( "Independent", "Democrat", "Republican")
+          levels = c("Independent", "Democrat", "Republican")
         ),
         symbolic = case_when(
           grepl("Liberal", ideo7) ~ "Liberal",

@@ -230,7 +230,7 @@ p_list <- ces_final %>%
       theme_minimal() +
       scale_color_manual(values = pid3_color) +
       scale_fill_manual(values = pid3_color) +
-      theme(legend.position = "bottom") + 
+      theme(legend.position = "bottom") +
       ggtitle(paste0("Year: ", gsub("yr", "", unique(.x$year))))
   )
 
@@ -373,11 +373,11 @@ ces_final %>%
       group_by(pure) %>%
       summarise(
         ability_lz = mean(ability_lz), ability_lzstar = mean(ability_lzstar),
-        inc_lz = mean(inc_lz, na.rm = TRUE), 
-        inc_lzstar = mean(inc_lzstar, na.rm = TRUE), 
+        inc_lz = mean(inc_lz, na.rm = TRUE),
+        inc_lzstar = mean(inc_lzstar, na.rm = TRUE),
         negative_lz = mean(negative_lz, na.rm = TRUE),
         negative_lzstar = mean(negative_lzstar, na.rm = TRUE),
-        inc_lca_basic = mean(inc_lca_basic, na.rm = TRUE), 
+        inc_lca_basic = mean(inc_lca_basic, na.rm = TRUE),
         inc_lca_covariates = mean(inc_lca_covariates, na.rm = TRUE)
       )
   )

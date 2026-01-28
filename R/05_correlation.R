@@ -27,12 +27,12 @@ correlation_by_year <- ces_final %>%
     dem <- inc_cor(filter(.x, pid3 == "Democrat"), "Democrat")
     rep <- inc_cor(filter(.x, pid3 == "Republican"), "Republican")
     ind <- inc_cor(filter(.x, pid3 == "Independent"), "Independent")
-    
+
     bind_rows(all, dem, rep, ind) %>%
       mutate(year = .y)
   }) %>%
   select(year, group, cor, n)
- 
+
 correlation_by_year <- correlation_by_year %>%
   mutate(year = as.numeric(gsub("yr", "", year)))
 
@@ -67,11 +67,13 @@ cor_n_table %>%
     align = "lcccccccccccccc",
     escape = TRUE
   ) %>%
-  add_header_above(c(" " = 1,
-                     "2014" = 2,
-                     "2016" = 2,
-                     "2018" = 2,
-                     "2020" = 2,
-                     "2022" = 2,
-                     "2024" = 2)) %>%
+  add_header_above(c(
+    " " = 1,
+    "2014" = 2,
+    "2016" = 2,
+    "2018" = 2,
+    "2020" = 2,
+    "2022" = 2,
+    "2024" = 2
+  )) %>%
   save_kable("tab/corr_overtime.tex")

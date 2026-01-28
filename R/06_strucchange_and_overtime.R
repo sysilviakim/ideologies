@@ -51,7 +51,7 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
 confint(bp)
-df$year[breakpoints(bp)$breakpoints] 
+df$year[breakpoints(bp)$breakpoints]
 ## 2016
 
 ## Dems ------------------------------------------------------------------------
@@ -65,5 +65,5 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
 confint(bp)
-df$year[breakpoints(bp)$breakpoints] 
+df$year[breakpoints(bp)$breakpoints]
 ## 2016

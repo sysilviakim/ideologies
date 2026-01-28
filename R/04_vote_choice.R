@@ -297,7 +297,7 @@ plot_coefs_single_party <- function(model_list, outfile, key_terms) {
     coef_plot_data_filtered,
     aes(x = estimate, y = term, color = year, shape = year)
   ) +
-    scale_color_viridis_d(direction = -1, end = 0.85) + 
+    scale_color_viridis_d(direction = -1, end = 0.85) +
     geom_point(position = position_dodge(width = 0.6)) +
     geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
       height = 0.2, position = position_dodge(width = 0.6)
@@ -449,8 +449,8 @@ plot_coefs_single_party <- function(model_list, outfile, key_terms) {
     theme(
       text = element_text(family = "Times New Roman"),
       legend.position = "bottom"
-    ) + 
-    scale_x_continuous(limits = c(-0.4, 0.4)) + 
+    ) +
+    scale_x_continuous(limits = c(-0.4, 0.4)) +
     ## Only one row in legend
     guides(color = guide_legend(nrow = 1))
 
@@ -493,15 +493,15 @@ plot_coefs_single_party <- function(model_list, outfile, sum_terms) {
         filter(term != "(Intercept)")
     }
   )
-  
+
   coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
     rename_lmterm() %>%
     .$term
-  
+
   coef_plot_data_filtered <- coef_plot_data %>%
     filter(term %in% sum_terms) %>%
     mutate(term = factor(term, levels = rev(sum_terms)))
-  
+
   p <- ggplot(
     coef_plot_data_filtered,
     aes(x = estimate, y = term, color = year, shape = year)
@@ -509,7 +509,7 @@ plot_coefs_single_party <- function(model_list, outfile, sum_terms) {
     scale_color_viridis_d(direction = -1, end = 0.85) +
     geom_point(position = position_dodge(width = 0.6)) +
     geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                   height = 0.2, position = position_dodge(width = 0.6)
+      height = 0.2, position = position_dodge(width = 0.6)
     ) +
     labs(
       x = "Coefficient Estimate",
@@ -519,11 +519,11 @@ plot_coefs_single_party <- function(model_list, outfile, sum_terms) {
     theme(
       text = element_text(family = "Times New Roman"),
       legend.position = "bottom"
-    ) + 
-    scale_x_continuous(limits = c(-0.4, 0.4)) + 
+    ) +
+    scale_x_continuous(limits = c(-0.4, 0.4)) +
     ## Only one row in legend
     guides(color = guide_legend(nrow = 1))
-  
+
   ggsave(
     here("fig", outfile),
     plot = p,

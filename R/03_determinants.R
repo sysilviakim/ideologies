@@ -390,11 +390,11 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      x = estimate, y = factor(term, levels = rev(key_terms)),
       color = year, shape = year
     )
-  ) + 
-  scale_color_viridis_d(direction = -1, end = 0.85) + 
+  ) +
+  scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
@@ -405,7 +405,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
@@ -425,28 +425,28 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(sum_terms)), 
+      x = estimate, y = factor(term, levels = rev(sum_terms)),
       color = year, shape = year
     )
-  ) + 
-  scale_color_viridis_d(direction = -1, end = 0.85) + 
+  ) +
+  scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_opr_det_star_sum.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 3,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 3,
+  device = cairo_pdf
 )
 
 ## Symbolic-Operational---------------------------------------------------------
@@ -530,10 +530,10 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      x = estimate, y = factor(term, levels = rev(key_terms)),
       color = year, shape = year
     )
-  ) + 
+  ) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
@@ -545,7 +545,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_lca_determinants.pdf"),
@@ -565,26 +565,26 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(sum_terms)), 
+      x = estimate, y = factor(term, levels = rev(sum_terms)),
       color = year, shape = year
     )
-  ) + 
+  ) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_lca_det_sum.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 3,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 3,
+  device = cairo_pdf
 )

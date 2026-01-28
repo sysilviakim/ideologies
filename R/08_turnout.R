@@ -23,7 +23,7 @@ ces_final <- ces_final %>%
         ),
       )
   )
-# Does Incongruence affect participation? 
+# Does Incongruence affect participation?
 # (1) Turnout ================================================================
 ### Should add two types of Incongruence in one model
 ## lz ver. --------------------------------------------------------------------
@@ -117,8 +117,8 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
@@ -128,14 +128,14 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_turnout_lz.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 ## lzstar ver. ----------------------------------------------------------------
 ### Tunrout: Without interaction term ------------------------------------------
-lm_turnout_star <- ces_final %>% 
+lm_turnout_star <- ces_final %>%
   map(
     ~ lm(
       participation_turnout ~ inc_lzstar + inc_lca_basic + pid3 +
@@ -222,22 +222,22 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      x = estimate, y = factor(term, levels = rev(key_terms)),
       color = year, shape = year
     )
-  ) + 
+  ) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(
@@ -258,22 +258,22 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(sum_terms)), 
+      x = estimate, y = factor(term, levels = rev(sum_terms)),
       color = year, shape = year
     )
-  ) + 
+  ) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(
@@ -371,22 +371,22 @@ coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(
     aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)), 
+      x = estimate, y = factor(term, levels = rev(key_terms)),
       color = year, shape = year
     )
-  ) + 
+  ) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
-  ) + 
+  ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(
@@ -483,8 +483,8 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
@@ -494,9 +494,9 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_donation_lz.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )
 
 
@@ -586,8 +586,8 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-                 height = 0.2,
-                 position = position_dodge(width = 0.6)
+    height = 0.2,
+    position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 11) +
@@ -600,7 +600,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   )
 
 ggsave(here("fig", "coefplot_donation_star.pdf"),
-       plot = p_filtered,
-       width = 7.5, height = 5,
-       device = cairo_pdf
+  plot = p_filtered,
+  width = 7.5, height = 5,
+  device = cairo_pdf
 )

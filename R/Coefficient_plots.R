@@ -7,8 +7,10 @@ library(sandwich)
 library(forcats)
 
 # Choose the variables: pid and partisan strength
-target_vars <- c("Republican", "Independent",
-                 "Leaning partisan", "Not very strong partisan", "Strong partisan")
+target_vars <- c(
+  "Republican", "Independent",
+  "Leaning partisan", "Not very strong partisan", "Strong partisan"
+)
 
 # Extract coefficients
 extract_coef_df <- function(lm_list, var_labels) {
@@ -46,10 +48,10 @@ p <- ggplot(coef_data, aes(x = year, y = estimate, color = term, group = term)) 
     legend.position = "top"
   )
 
-ggsave("fig/coefplot_incongruity.pdf", 
-       plot = p, width = 7, 
-       height = 4.5, 
-       device = cairo_pdf
+ggsave("fig/coefplot_incongruity.pdf",
+  plot = p, width = 7,
+  height = 4.5,
+  device = cairo_pdf
 )
 
 ## Turnout===========================================================

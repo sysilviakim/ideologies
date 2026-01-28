@@ -29,16 +29,16 @@ predict_turnout_by_incongruity <- function(year_name, model, data) {
       state = names(which.max(table(state))),
       income = "50k to 100k"
     )
-  
+
   # incongruity: 0 or 1
   profiles <- bind_rows(
     mutate(median_profile, incongruity = 0),
     mutate(median_profile, incongruity = 1)
   )
-  
+
   # Predicted probability
   pred <- predict(model, newdata = profiles, type = "response")
-  
+
   tibble(
     year = gsub("yr", "", year_name),
     incongruity = c("Congruent", "Incongruent"),
@@ -99,6 +99,5 @@ ggsave(
   plot = p,
   width = 5,
   height = 3,
-  device = cairo_pdf 
+  device = cairo_pdf
 )
-

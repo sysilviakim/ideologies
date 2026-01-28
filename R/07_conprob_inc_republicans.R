@@ -58,9 +58,9 @@ is_proportion <- function(x) is.finite(max(x, na.rm = TRUE)) && max(x, na.rm = T
 # Format one numeric column to character, adding \alert{} if > 50%
 fmt_num_col <- function(col) {
   prop <- is_proportion(col)
-  shown_vals <- if (prop) 100 * col else col         # what we print
-  cmp_vals   <- if (prop) 100 * col else col         # what we compare
-  out <- sprintf("%.1f", shown_vals)                 # one decimal place
+  shown_vals <- if (prop) 100 * col else col # what we print
+  cmp_vals <- if (prop) 100 * col else col # what we compare
+  out <- sprintf("%.1f", shown_vals) # one decimal place
   out[cmp_vals > thresh_pct] <- sprintf("\\alert{%s}", out[cmp_vals > thresh_pct])
   out
 }
@@ -84,6 +84,6 @@ print(
   include.rownames = FALSE,
   floating = FALSE,
   booktabs = TRUE,
-  sanitize.text.function = identity,     # keep \alert{}
+  sanitize.text.function = identity, # keep \alert{}
   file = here("tab", "cond_rep_inc_issue.tex")
 )

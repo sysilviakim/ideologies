@@ -18,13 +18,13 @@ get_reference_row <- function(df) {
 
 extract_preds_ci <- function(mod, data, year) {
   base_row <- get_reference_row(data)
-  
+
   combos <- expand.grid(
     incongruity = c(0, 1),
     pid3 = c("Democrat", "Independent", "Republican"),
     stringsAsFactors = FALSE
   )
-  
+
   preds <- combos %>%
     mutate(
       newdata = pmap(
@@ -46,7 +46,7 @@ extract_preds_ci <- function(mod, data, year) {
       incongruity_label = ifelse(incongruity == 0, "Congruent", "Incongruent")
     ) %>%
     select(year, pid3, incongruity, incongruity_label, predicted_turnout, conf.low, conf.high)
-  
+
   return(preds)
 }
 
@@ -67,8 +67,10 @@ p <- ggplot(pred_df, aes(
 )) +
   geom_line(aes(group = pid3), position = position_dodge(width = 0.3)) +
   geom_point(size = 2.5, position = position_dodge(width = 0.3)) +
-  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = 0.2,
-              position = position_dodge(width = 0.3), color = NA) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high),
+    alpha = 0.2,
+    position = position_dodge(width = 0.3), color = NA
+  ) +
   facet_wrap(~year, nrow = 2) +
   labs(
     x = "Incongruity",

@@ -15,9 +15,9 @@ pid3_color <- c(
 )
 
 ideo_colors <- c(
-  "Conservative" = "#b2182b", 
-  "Moderate" = "grey50",      
-  "Liberal" = "#67a9cf"       
+  "Conservative" = "#b2182b",
+  "Moderate" = "grey50",
+  "Liberal" = "#67a9cf"
 )
 font_family <- "serif"
 # 1. Figure A: Partisan Share Over Time (True Composition) --------------------
@@ -37,8 +37,9 @@ p_partisan_share <- ggplot(partisan_trend_full, aes(x = year, y = share, color =
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
-  geom_text(aes(label = scales::percent(share, accuracy = 0.1)), 
-            vjust = -1.5, size = 3, show.legend = FALSE, family = font_family) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+  ) +
   scale_color_manual(values = pid3_color) +
   scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 0.6)) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
@@ -57,7 +58,7 @@ rep_ideo_trend_full <- df_full %>%
     ideo_cat = case_when(
       grepl("Liberal", ideo7) ~ "Liberal",
       grepl("Conservative", ideo7) ~ "Conservative",
-      grepl("Moderate|Middle", ideo7) ~ "Moderate", 
+      grepl("Moderate|Middle", ideo7) ~ "Moderate",
       TRUE ~ NA_character_
     )
   ) %>%
@@ -76,8 +77,9 @@ p_rep_sorting <- ggplot(rep_ideo_trend_full, aes(x = year, y = share, color = id
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
-  geom_text(aes(label = scales::percent(share, accuracy = 0.1)), 
-            vjust = -1.5, size = 3, show.legend = FALSE, family = font_family) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+  ) +
   scale_color_manual(values = ideo_colors) +
   scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
@@ -115,8 +117,9 @@ p_dem_sorting <- ggplot(dem_ideo_trend_full, aes(x = year, y = share, color = id
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
-  geom_text(aes(label = scales::percent(share, accuracy = 0.1)), 
-            vjust = -1.5, size = 3, show.legend = FALSE, family = font_family) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+  ) +
   scale_color_manual(values = ideo_colors) +
   scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
