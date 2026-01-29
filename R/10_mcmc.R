@@ -1,8 +1,9 @@
 source(here::here("R", "utilities.R"))
+
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
 
-# Data sampling ---------------------------------------------------------------
+# Data sampling ================================================================
 set.seed(1234)
 
 # To ensure computational efficiency for MCMC, draw a random sample of 1,000
@@ -21,7 +22,7 @@ mcmc_matrix <- mcmc_sample %>%
   na.omit() %>%
   as.matrix()
 
-# Bayesian IRT model estimation ----------------------------------------------
+# Bayesian IRT model estimation ================================================
 # Using MCMCpack::MCMCirt1d for a one-dimensional IRT
 # Constraints: Set 'health_repeal_aca' + for ideology direction
 fit_robust <- MCMCirt1d(
@@ -35,20 +36,22 @@ fit_robust <- MCMCirt1d(
   store.item = TRUE
 )
 
-# Convergence Diagnostics ------------------------------------------------------
-# 1. Visual Inspection: Trace plots and density plots for item parameters
+# Convergence Diagnostics ======================================================
+# 1. Visual Inspection ---------------------------------------------------------
+# Trace plots and density plots for item parameters 
 plot(fit_robust)
 summary(fit_robust)
 
 library(coda)
 mcmc_samples <- as.mcmc(fit_robust)
 
-# 2. Effective Sample Size (ESS):
-# Ensures the MCMC chain provided enough independent information (Target > 100-500)
+# 2. Effective Sample Size (ESS) -----------------------------------------------
+# Ensures the MCMC chain provided enough independent information
+# (Target > 100-500)
 ess_values <- effectiveSize(mcmc_samples)
 summary(ess_values)
 
-# 3. Geweke Diagnostic:
+# 3. Geweke Diagnostic ---------------------------------------------------------
 # Tests for convergence by comparing the mean of the start and end of the chain.
 # Z-scores within [-1.96, 1.96] indicate that the chain has converged.
 gw_res <- geweke.diag(mcmc_samples)
@@ -61,7 +64,7 @@ head(gw_res$z, 16)
 fail_ratio <- mean(abs(gw_res$z) > 1.96, na.rm = TRUE)
 cat("Convergence failure ratio: ", round(fail_ratio * 100, 2), "%")
 
-# Correlation Analysis (MLE vs. MCMC) ====--------------------------------------
+# Correlation Analysis (MLE vs. MCMC) ==========================================
 
 # Clean the original sample to match the rows used in the MCMC matrix
 mcmc_sample_clean <- mcmc_sample %>%
@@ -72,15 +75,18 @@ mcmc_sample_clean <- mcmc_sample %>%
     environment_renewable, environment_clean
   )))
 
-# Extract posterior means of 'theta' (latent ideology scores) for each respondent
+# Extract posterior means of 'theta' (latent ideology scores) 
+# for each respondent
 theta_mcmc <- colMeans(fit_robust[, grep("theta", colnames(fit_robust))])
 mcmc_sample_clean$theta_mcmc <- theta_mcmc
 
 # Align the polarity of MCMC scores with MLE scores
-# (IRT models are identified up to a sign change; we flip the sign to match direction)
+# (IRT models are identified up to a sign change; 
+# we flip the sign to match direction)
 mcmc_sample_clean$theta_mcmc_rev <- -mcmc_sample_clean$theta_mcmc
 
-# Calculate final correlation between MLE ability scores and MCMC posterior means
+# Calculate final correlation between MLE ability scores 
+# and MCMC posterior means
 final_cor_positive <- cor(
   mcmc_sample_clean$ability_lzstar,
   mcmc_sample_clean$theta_mcmc_rev
