@@ -43,22 +43,7 @@ lm_turnout <- ces_final %>%
     )
   )
 
-lm_turnout <- lm_turnout %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_turnout <- postprocess_models(lm_turnout)
 
 base_terms <- tibble(term = names(lm_turnout[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
@@ -129,22 +114,7 @@ lm_turnout_star <- ces_final %>%
     )
   )
 
-lm_turnout_star <- lm_turnout_star %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_turnout_star <- postprocess_models(lm_turnout_star)
 
 base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
@@ -252,22 +222,7 @@ lm_turnout_star <- ces_final %>%
     )
   )
 
-lm_turnout_star <- lm_turnout_star %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_turnout_star <- postprocess_models(lm_turnout_star)
 
 base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
@@ -339,22 +294,7 @@ lm_donate <- ces_final %>%
     )
   )
 lm_donate %>% map(summary)
-lm_donate <- lm_donate %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_donate <- postprocess_models(lm_donate)
 
 stargazer(
   lm_donate %>% map("model"),
@@ -419,22 +359,7 @@ lm_donate_star <- ces_final %>%
     )
   )
 lm_donate_star %>% map(summary)
-lm_donate_star <- lm_donate_star %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_donate_star <- postprocess_models(lm_donate_star)
 
 stargazer(
   lm_donate_star %>% map("model"),

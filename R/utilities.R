@@ -448,6 +448,27 @@ extract_model_coefs <- function(
   coef_data
 }
 
+#' Post-process fitted models with robust standard errors
+#'
+#' Takes a list of fitted lm models and returns a standardized list with
+#' renamed coefficients and robust standard errors.
+#'
+#' @param model_list List of fitted lm objects (named by year)
+#' @return List with $model (renamed coefficients) and $se_robust components
+postprocess_models <- function(model_list) {
+  model_list %>%
+    imap(~ {
+      names(.x$coefficients) <- tibble(term = names(.x$coefficients)) %>%
+        rename_lmterm() %>%
+        .$term
+      .x
+    }) %>%
+    imap(~ list(
+      model = .x,
+      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+    ))
+}
+
 #' Fix coefficient order for stargazer tables
 #'
 #' @param model_list A list of model objects with $model$coefficients

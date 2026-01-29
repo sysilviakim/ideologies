@@ -222,22 +222,7 @@ lm_opr_inc <- ces_final %>%
     )
   )
 lm_opr_inc %>% map(summary)
-lm_opr_inc <- lm_opr_inc %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_opr_inc <- postprocess_models(lm_opr_inc)
 
 stargazer(
   lm_opr_inc %>% map("model"),
@@ -296,22 +281,7 @@ lm_opr_inc_star <- ces_final %>%
     )
   )
 lm_opr_inc_star %>% map(summary)
-lm_opr_inc_star <- lm_opr_inc_star %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_opr_inc_star <- postprocess_models(lm_opr_inc_star)
 
 stargazer(
   lm_opr_inc_star %>% map("model"),
@@ -413,22 +383,7 @@ lm_lca_inc <- ces_final %>%
     )
   )
 lm_lca_inc %>% map(summary)
-lm_lca_inc <- lm_lca_inc %>%
-  imap(
-    ~ {
-      names(.x$coefficients) <-
-        tibble(term = names(.x$coefficients)) %>%
-        rename_lmterm() %>%
-        .$term
-      return(.x)
-    }
-  ) %>%
-  imap(
-    ~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    )
-  )
+lm_lca_inc <- postprocess_models(lm_lca_inc)
 
 stargazer(
   lm_lca_inc %>% map("model"),
