@@ -30,6 +30,8 @@ library(xtable)
 library(Kmisc)
 
 # Custom settings ==============================================================
+font_family <- "Times New Roman"
+
 pid3_color <- c(
   "Democrat" = "#67a9cf",
   "Republican" = "#b2182b",
@@ -46,6 +48,8 @@ issue_areas <- c(
   "abortion_expenditure", "environment_emissions", "environment_renewable",
   "environment_clean", "environment_efficiency", "minimum_wage"
 )
+
+analysis_years <- seq(2014, 2024, 2)
 
 key_terms <- c(
   # incongruence
@@ -467,6 +471,63 @@ postprocess_models <- function(model_list) {
       model = .x,
       se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
     ))
+}
+
+#' Generate stargazer summary table with common defaults
+#'
+#' @param data Matrix or data frame to display
+#' @param outfile Output filename (in tab/ directory)
+#' @param digits Number of decimal places (default 1)
+stargazer_summary <- function(data, outfile, digits = 1) {
+  stargazer(
+    data,
+    summary = FALSE,
+    rownames = TRUE,
+    digits = digits,
+    float = FALSE,
+    no.space = TRUE,
+    header = FALSE,
+    out = here("tab", outfile)
+  )
+}
+
+#' Year labels for regression tables
+year_labels <- c("2014", "2016", "2018", "2020", "2022", "2024")
+
+#' Generate stargazer regression table with common defaults
+#'
+#' @param model_list List of models with $model and $se_robust components
+#' @param dep_var_caption Caption for dependent variable
+#' @param outfile Output filename (in tab/ directory)
+#' @param coef_order Optional coefficient ordering vector (default order_vec)
+#' @param include_se Whether to include robust standard errors (default TRUE)
+stargazer_regression <- function(
+  model_list,
+  dep_var_caption,
+  outfile,
+  coef_order = order_vec,
+  include_se = TRUE
+) {
+  models <- model_list %>% map("model")
+  se_list <- if (include_se) model_list %>% map("se_robust") else NULL
+
+  stargazer(
+    models,
+    se = se_list,
+    column.labels = year_labels,
+    dep.var.caption = dep_var_caption,
+    dep.var.labels.include = FALSE,
+    omit = c("^state", "Constant"),
+    digits = 3,
+    float = FALSE,
+    omit.stat = c("ser", "f"),
+    model.numbers = FALSE,
+    star.cutoffs = c(0.05, 0.01, 0.001),
+    header = FALSE,
+    no.space = TRUE,
+    order = coef_order,
+    out = here("tab", outfile)
+  )
 }
 
 #' Fix coefficient order for stargazer tables

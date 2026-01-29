@@ -35,7 +35,7 @@ p_partisan_share <- ggplot(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 0.6)
   ) +
-  scale_x_continuous(breaks = seq(2014, 2024, 2)) +
+  scale_x_continuous(breaks = analysis_years) +
   labs(x = "Year", y = "Proportion", color = NULL, shape = NULL) +
   theme_bw() +
   theme(text = element_text(family = "serif"), legend.position = "bottom")
@@ -84,7 +84,7 @@ p_rep_sorting <- ggplot(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 1)
   ) +
-  scale_x_continuous(breaks = seq(2014, 2024, 2)) +
+  scale_x_continuous(breaks = analysis_years) +
   labs(
     x = "Year", y = "Proportion (within Republicans)",
     color = NULL, shape = NULL
@@ -139,7 +139,7 @@ p_dem_sorting <- ggplot(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 1)
   ) +
-  scale_x_continuous(breaks = seq(2014, 2024, 2)) +
+  scale_x_continuous(breaks = analysis_years) +
   labs(
     x = "Year", y = "Proportion (within Democrats)",
     color = NULL, shape = NULL

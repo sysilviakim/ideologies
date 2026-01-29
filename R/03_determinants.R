@@ -45,16 +45,7 @@ tab <- rbind(
   "Symbolic-operational incongruence" = symop
 )
 colnames(tab) <- col_lab
-stargazer(
-  tab,
-  summary = FALSE,
-  rownames = TRUE,
-  digits = 1,
-  float = FALSE,
-  no.space = TRUE,
-  header = FALSE,
-  out = here("tab", "inc_ratios.tex")
-)
+stargazer_summary(tab, "inc_ratios.tex", digits = 1)
 
 ## Conditional probability statements by partisanship? -------------------------
 ## Within-operational ideology by pid3
@@ -130,12 +121,7 @@ within_mat <- sapply(
 rownames(within_mat) <- pid_order
 colnames(within_mat) <- sub("^yr", "", names(ces_final))
 
-stargazer(
-  round(within_mat, 2),
-  summary = FALSE, rownames = TRUE, digits = 2,
-  float = FALSE, no.space = TRUE, header = FALSE,
-  out = here("tab", "sum_lzstar_pid3.tex")
-)
+stargazer_summary(round(within_mat, 2), "sum_lzstar_pid3.tex", digits = 2)
 
 ### Sym-opr inc share by pid3
 symop_mat <- sapply(
@@ -148,12 +134,7 @@ symop_mat <- sapply(
 rownames(symop_mat) <- pid_order
 colnames(symop_mat) <- sub("^yr", "", names(ces_final))
 
-stargazer(
-  round(symop_mat, 2),
-  summary = FALSE, rownames = TRUE, digits = 2,
-  float = FALSE, no.space = TRUE, header = FALSE,
-  out = here("tab", "sum_lca_pid3.tex")
-)
+stargazer_summary(round(symop_mat, 2), "sum_lca_pid3.tex", digits = 2)
 
 ### Within-operational
 within_mat <- sapply(
@@ -175,17 +156,9 @@ symop_mat <- sapply(
 
 dir.create(here("tab"), recursive = TRUE, showWarnings = FALSE)
 
-stargazer(
-  round(within_mat, 1),
-  summary = FALSE, rownames = TRUE, digits = 1, float = FALSE, no.space = TRUE, header = FALSE,
-  out = here("tab", "cond_lzstar_pid3.tex")
-)
+stargazer_summary(round(within_mat, 1), "cond_lzstar_pid3.tex", digits = 1)
 
-stargazer(
-  round(symop_mat, 1),
-  summary = FALSE, rownames = TRUE, digits = 1, float = FALSE, no.space = TRUE, header = FALSE,
-  out = here("tab", "cond_lca_pid3.tex")
-)
+stargazer_summary(round(symop_mat, 1), "cond_lca_pid3.tex", digits = 1)
 
 
 ## Note that if we keep NA values, the numbers are vastly different
@@ -224,23 +197,11 @@ lm_opr_inc <- ces_final %>%
 lm_opr_inc %>% map(summary)
 lm_opr_inc <- postprocess_models(lm_opr_inc)
 
-stargazer(
-  lm_opr_inc %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Within-Operational Incongruence",
-  ## skip dep.var.labels
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  ## res. std. error and f-stat omit
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_vec,
-  out = here("tab", "lm_opr_determinants.tex")
+stargazer_regression(
+  lm_opr_inc,
+  dep_var_caption = "Within-Operational Incongruence",
+  outfile = "lm_opr_determinants.tex",
+  include_se = FALSE
 )
 
 ## Coefficient plot (using extract_model_coefs utility)
@@ -283,23 +244,11 @@ lm_opr_inc_star <- ces_final %>%
 lm_opr_inc_star %>% map(summary)
 lm_opr_inc_star <- postprocess_models(lm_opr_inc_star)
 
-stargazer(
-  lm_opr_inc_star %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Within-Operational Incongruence",
-  ## skip dep.var.labels
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  ## res. std. error and f-stat omit
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  order = order_vec,
-  no.space = TRUE,
-  out = here("tab", "lm_opr_determinants_star.tex")
+stargazer_regression(
+  lm_opr_inc_star,
+  dep_var_caption = "Within-Operational Incongruence",
+  outfile = "lm_opr_determinants_star.tex",
+  include_se = FALSE
 )
 
 ## W-opr coefficient plot (using extract_model_coefs utility)
@@ -385,23 +334,11 @@ lm_lca_inc <- ces_final %>%
 lm_lca_inc %>% map(summary)
 lm_lca_inc <- postprocess_models(lm_lca_inc)
 
-stargazer(
-  lm_lca_inc %>% map("model"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Symbolic-Operational Incongruence",
-  ## skip dep.var.labels
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  ## res. std. error and f-stat omit
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  order = order_vec,
-  no.space = TRUE,
-  out = here("tab", "lm_lca_determinants.tex")
+stargazer_regression(
+  lm_lca_inc,
+  dep_var_caption = "Symbolic-Operational Incongruence",
+  outfile = "lm_lca_determinants.tex",
+  include_se = FALSE
 )
 
 ## Sym-opr coefficient plot - full ver. (using extract_model_coefs utility)

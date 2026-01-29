@@ -225,41 +225,19 @@ order_dem <- fix_order(lm_vtchoice_dem, order_vec)
 order_rep <- fix_order(lm_vtchoice_rep, order_vec)
 
 ## Dem
-stargazer(
-  lm_vtchoice_dem %>% map("model"),
-  se = lm_vtchoice_dem %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Aligned Vote (Democrats)",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_dem,
-  out = here("tab", "lm_vtdem.tex")
+stargazer_regression(
+  lm_vtchoice_dem,
+  dep_var_caption = "Aligned Vote (Democrats)",
+  outfile = "lm_vtdem.tex",
+  coef_order = order_dem
 )
 
 ## Rep
-stargazer(
-  lm_vtchoice_rep %>% map("model"),
-  se = lm_vtchoice_rep %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Aligned Vote (Republicans)",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_rep,
-  out = here("tab", "lm_vtrep.tex")
+stargazer_regression(
+  lm_vtchoice_rep,
+  dep_var_caption = "Aligned Vote (Republicans)",
+  outfile = "lm_vtrep.tex",
+  coef_order = order_rep
 )
 
 ## Coefficient plots (using utility function)
@@ -305,41 +283,19 @@ order_dem_star <- fix_order(lm_vtchoice_dem_star, order_vec)
 order_rep_star <- fix_order(lm_vtchoice_rep_star, order_vec)
 
 ## Dem
-stargazer(
-  lm_vtchoice_dem_star %>% map("model"),
-  se = lm_vtchoice_dem_star %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Aligned Vote (Democrats)",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_dem,
-  out = here("tab", "lm_vtdem_star.tex")
+stargazer_regression(
+  lm_vtchoice_dem_star,
+  dep_var_caption = "Aligned Vote (Democrats)",
+  outfile = "lm_vtdem_star.tex",
+  coef_order = order_dem
 )
 
 ## Rep
-stargazer(
-  lm_vtchoice_rep_star %>% map("model"),
-  se = lm_vtchoice_rep_star %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Aligned Vote (Republicans)",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_rep,
-  out = here("tab", "lm_vtrep_star.tex")
+stargazer_regression(
+  lm_vtchoice_rep_star,
+  dep_var_caption = "Aligned Vote (Republicans)",
+  outfile = "lm_vtrep_star.tex",
+  coef_order = order_rep
 )
 
 ## Coefficient plots -- full ver. (using utility function with x_limits)

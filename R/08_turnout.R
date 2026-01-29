@@ -50,22 +50,10 @@ base_terms <- tibble(term = names(lm_turnout[[1]]$model$coefficients)) %>%
   .$term
 
 
-stargazer(
-  lm_turnout %>% map("model"),
-  se = lm_turnout %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "General Election Turnout",
-  dep.var.labels.include = FALSE,
-  omit.stat = c("ser", "f"),
-  digits = 3,
-  float = FALSE,
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  omit = c("^state", "Constant"),
-  order = order_vec,
-  out = here("tab", "lm_turnout_lz.tex")
+stargazer_regression(
+  lm_turnout,
+  dep_var_caption = "General Election Turnout",
+  outfile = "lm_turnout_lz.tex"
 )
 
 
@@ -120,22 +108,10 @@ base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
   .$term
 
-stargazer(
-  lm_turnout_star %>% map("model"),
-  se = lm_turnout_star %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "General Election Turnout",
-  dep.var.labels.include = FALSE,
-  omit.stat = c("ser", "f"),
-  digits = 3,
-  float = FALSE,
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  omit = c("^state", "Constant"),
-  order = order_vec,
-  out = here("tab", "lm_turnout_star.tex")
+stargazer_regression(
+  lm_turnout_star,
+  dep_var_caption = "General Election Turnout",
+  outfile = "lm_turnout_star.tex"
 )
 
 ## Turnout Coefficient plot (without interaction) - full ver.
@@ -228,22 +204,10 @@ base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
   rename_lmterm() %>%
   .$term
 
-stargazer(
-  lm_turnout_star %>% map("model"),
-  se = lm_turnout_star %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "General Election Turnout",
-  dep.var.labels.include = FALSE,
-  omit.stat = c("ser", "f"),
-  digits = 3,
-  float = FALSE,
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  omit = c("^state", "Constant"),
-  order = order_vec,
-  out = here("tab", "lm_turnout_intr_star.tex")
+stargazer_regression(
+  lm_turnout_star,
+  dep_var_caption = "General Election Turnout",
+  outfile = "lm_turnout_intr_star.tex"
 )
 
 ## Coefficient plot (using extract_model_coefs utility)
@@ -296,22 +260,10 @@ lm_donate <- ces_final %>%
 lm_donate %>% map(summary)
 lm_donate <- postprocess_models(lm_donate)
 
-stargazer(
-  lm_donate %>% map("model"),
-  se = lm_donate %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Donation",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_vec,
-  out = here("tab", "lm_donation_lz.tex")
+stargazer_regression(
+  lm_donate,
+  dep_var_caption = "Donation",
+  outfile = "lm_donation_lz.tex"
 )
 
 ## Coefficient plot (using extract_model_coefs utility)
@@ -361,22 +313,10 @@ lm_donate_star <- ces_final %>%
 lm_donate_star %>% map(summary)
 lm_donate_star <- postprocess_models(lm_donate_star)
 
-stargazer(
-  lm_donate_star %>% map("model"),
-  se = lm_donate_star %>% map("se_robust"),
-  column.labels = c("2014", "2016", "2018", "2020", "2022", "2024"),
-  dep.var.caption = "Donation",
-  dep.var.labels.include = FALSE,
-  omit = c("^state", "Constant"),
-  digits = 3,
-  float = FALSE,
-  omit.stat = c("ser", "f"),
-  model.numbers = FALSE,
-  star.cutoffs = c(0.05, 0.01, 0.001),
-  header = FALSE,
-  no.space = TRUE,
-  order = order_vec,
-  out = here("tab", "lm_donation_star.tex")
+stargazer_regression(
+  lm_donate_star,
+  dep_var_caption = "Donation",
+  outfile = "lm_donation_star.tex"
 )
 
 ## Coefficient plot (using extract_model_coefs utility)
