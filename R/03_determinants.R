@@ -181,7 +181,7 @@ temp <- ces_final %>%
 #  map(~ .x %>% filter(pid3 != "Independent")) %>%
 #  map(~ t.test(.x$Incongruence ~ .x$pid3))
 
-# What determines Incongruence? =================================================
+# What determines Incongruence? ================================================
 ## Within-operational ideology--------------------------------------------------
 
 ### lz ver. --------------------------------------------------------------------
@@ -231,7 +231,7 @@ ggsave(here("fig", "coefplot_opr_determinants.pdf"),
   device = cairo_pdf
 )
 
-### lzstar ver ----------------------------------------------------------------
+### lzstar ver -----------------------------------------------------------------
 lm_opr_inc_star <- ces_final %>%
   map(
     ~ lm(
