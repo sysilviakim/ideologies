@@ -21,6 +21,16 @@ ces_list <- list(
   yr2024 = "CES24_Common.dta"
 )
 
+## Weight variable names by year (for survey weighting)
+weight_vars <- list(
+  yr2014 = "weight",
+  yr2016 = "commonweight",
+  yr2018 = "commonweight",
+  yr2020 = "commonweight",
+  yr2022 = "commonweight",
+  yr2024 = "commonweight"
+)
+
 ## Is it worth pursuing all years available? Issues change
 ## 2006--2024: none remains on issues
 crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
@@ -85,7 +95,7 @@ ces_data <- ces_list %>%
 ces_succinct <- ces_data %>%
   imap(
     ~ .x %>%
-      select(setdiff(!!crosswalk[[.y]], NA)) %>%
+      select(setdiff(!!crosswalk[[.y]], NA), !!weight_vars[[.y]]) %>%
       rename(
         gender := crosswalk %>% filter(variable == "Gender") %>% .[[.y]],
         birthyr := crosswalk %>% filter(variable == "Age") %>% .[[.y]],
@@ -173,7 +183,9 @@ ces_succinct <- ces_data %>%
             .[[.y]]
         } else {
           NULL
-        }
+        },
+        ## Survey weight
+        weight = !!weight_vars[[.y]]
       ) # %>%
     ## Let's not use this
     # select(-participation_turnout_past)
