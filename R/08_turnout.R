@@ -33,13 +33,7 @@ lm_turnout <- ces_final %>%
       participation_turnout ~ inc_lz * pid3 + inc_lca_basic * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x %>%
-        mutate(
-          participation_turnout = case_when(
-            participation_turnout == "Voted" ~ 1,
-            participation_turnout == "Not Voted" ~ 0
-          )
-        )
+      data = recode_turnout(.x)
     )
   )
 
@@ -92,21 +86,11 @@ lm_turnout_star <- ces_final %>%
       participation_turnout ~ inc_lzstar + inc_lca_basic + pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x %>%
-        mutate(
-          participation_turnout = case_when(
-            participation_turnout == "Voted" ~ 1,
-            participation_turnout == "Not Voted" ~ 0
-          )
-        )
+      data = recode_turnout(.x)
     )
   )
 
 lm_turnout_star <- postprocess_models(lm_turnout_star)
-
-base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
-  rename_lmterm() %>%
-  .$term
 
 stargazer_regression(
   lm_turnout_star,
@@ -188,21 +172,11 @@ lm_turnout_star <- ces_final %>%
       participation_turnout ~ inc_lzstar * pid3 + inc_lca_basic * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x %>%
-        mutate(
-          participation_turnout = case_when(
-            participation_turnout == "Voted" ~ 1,
-            participation_turnout == "Not Voted" ~ 0
-          )
-        )
+      data = recode_turnout(.x)
     )
   )
 
 lm_turnout_star <- postprocess_models(lm_turnout_star)
-
-base_terms <- tibble(term = names(lm_turnout_star[[1]]$model$coefficients)) %>%
-  rename_lmterm() %>%
-  .$term
 
 stargazer_regression(
   lm_turnout_star,
@@ -248,13 +222,7 @@ lm_donate <- ces_final %>%
       participation_donate ~ inc_lz * pid3 + inc_lca_basic * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x %>%
-        mutate(
-          participation_donate = case_when(
-            participation_donate == "Participated" ~ 1,
-            participation_donate == "Not" ~ 0
-          )
-        )
+      data = recode_donate(.x)
     )
   )
 lm_donate %>% map(summary)
@@ -301,13 +269,7 @@ lm_donate_star <- ces_final %>%
       participation_donate ~ inc_lzstar * pid3 + inc_lca_basic * pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data = .x %>%
-        mutate(
-          participation_donate = case_when(
-            participation_donate == "Participated" ~ 1,
-            participation_donate == "Not" ~ 0
-          )
-        )
+      data = recode_donate(.x)
     )
   )
 lm_donate_star %>% map(summary)

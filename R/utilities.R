@@ -249,7 +249,9 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
     theme_bw() +
     theme_minimal() +
-    scale_x_continuous(limits = c(2014, 2024), breaks = seq(2014, 2024, by = 2))
+    scale_x_continuous(
+      limits = range(analysis_years), breaks = analysis_years
+    )
 
   if (!is.null(digits)) {
     if (!is.numeric(digits)) {
@@ -491,8 +493,33 @@ stargazer_summary <- function(data, outfile, digits = 1) {
   )
 }
 
-#' Year labels for regression tables
-year_labels <- c("2014", "2016", "2018", "2020", "2022", "2024")
+#' Recode turnout variable to binary (1 = Voted, 0 = Not Voted)
+#'
+#' @param df Data frame with participation_turnout column
+#' @return Data frame with recoded participation_turnout
+recode_turnout <- function(df) {
+  df %>%
+    mutate(
+      participation_turnout = case_when(
+        participation_turnout == "Voted" ~ 1,
+        participation_turnout == "Not Voted" ~ 0
+      )
+    )
+}
+
+#' Recode donation variable to binary (1 = Participated, 0 = Not)
+#'
+#' @param df Data frame with participation_donate column
+#' @return Data frame with recoded participation_donate
+recode_donate <- function(df) {
+  df %>%
+    mutate(
+      participation_donate = case_when(
+        participation_donate == "Participated" ~ 1,
+        participation_donate == "Not" ~ 0
+      )
+    )
+}
 
 #' Generate stargazer regression table with common defaults
 #'
@@ -514,7 +541,7 @@ stargazer_regression <- function(
   stargazer(
     models,
     se = se_list,
-    column.labels = year_labels,
+    column.labels = as.character(analysis_years),
     dep.var.caption = dep_var_caption,
     dep.var.labels.include = FALSE,
     omit = c("^state", "Constant"),
