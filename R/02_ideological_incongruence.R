@@ -116,12 +116,11 @@ ces_temp <- ces_succinct %>%
 ces_temp %>% map(~ table(.x$pure))
 
 # IRT ==========================================================================
-## Full MCMCpack takes too long
 ces_irt <- ces_temp %>%
   bind_rows(.id = "year") %>%
   select(
     ID, year,
-    matches(paste0(setdiff(issue_areas, "minimum_wage"), collapse = "|"))
+    matches(paste0(issue_selected, collapse = "|"))
   )
 
 temp <- ces_irt[-c(1, 2)]
@@ -549,11 +548,7 @@ temp <- ces_final %>%
   )
 
 ## Align by issue areas to see over-time trends
-issue_areas <- setdiff(
-  issue_areas,
-  c("mininum_wage", "abortion_insurance", "abortion_expenditure", "environment_efficiency")
-)
-temp <- issue_areas %>%
+temp <- issue_selected %>%
   map(
     ~ {
       message("For ", .x, ":")
@@ -572,7 +567,7 @@ temp <- issue_areas %>%
     }
   )
 
-temp <- issue_areas %>%
+temp <- issue_selected %>%
   map(
     ~ {
       message("For ", .x, ":")

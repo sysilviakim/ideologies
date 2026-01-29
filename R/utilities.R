@@ -42,11 +42,21 @@ pid3_color <- c(
   "Moderate" = "grey50"
 )
 
+## originally...
 issue_areas <- c(
   "health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry",
   "immigration_legal", "abortion_unconditional", "abortion_insurance",
   "abortion_expenditure", "environment_emissions", "environment_renewable",
   "environment_clean", "environment_efficiency", "minimum_wage"
+)
+
+## deleted some after adding 2024
+issue_selected <- setdiff(
+  issue_areas,
+  c(
+    "mininum_wage", "abortion_insurance",
+    "abortion_expenditure", "environment_efficiency"
+  )
 )
 
 analysis_years <- seq(2014, 2024, 2)
