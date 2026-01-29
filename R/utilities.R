@@ -24,6 +24,7 @@ library(showtext)
 library(nnet)
 library(ggeffects)
 library(kableExtra)
+library(xtable)
 
 ## Non-CRAN
 library(Kmisc)
@@ -35,7 +36,8 @@ pid3_color <- c(
   "Independent" = "darkgray",
   ## Ideologies
   "Liberal" = "#67a9cf",
-  "Conservative" = "#b2182b"
+  "Conservative" = "#b2182b",
+  "Moderate" = "grey50"
 )
 
 issue_areas <- c(
@@ -398,6 +400,54 @@ order_vec <- c(
   "Income: Prefer not to say"
 )
 
+#' Extract coefficient estimates with confidence intervals from model list
+#'
+#' @param model_list List of models with $model and $se_robust components
+#' @param rename_terms If TRUE, apply rename_lmterm() to term names
+#' @param filter_terms Optional character vector of terms to keep
+#' @param exclude_intercept If TRUE, remove intercept from results
+#' @return Tibble with term, estimate, conf.low, conf.high, year columns
+extract_model_coefs <- function(
+  model_list,
+  rename_terms = TRUE,
+  filter_terms = NULL,
+  exclude_intercept = TRUE
+) {
+  coef_data <- imap_dfr(
+    model_list,
+    ~ {
+      coefs <- coef(.x$model)
+      se <- .x$se_robust
+      tibble(
+        term = names(coefs),
+        estimate = coefs,
+        conf.low = coefs - qnorm(0.975) * se,
+        conf.high = coefs + qnorm(0.975) * se,
+        year = gsub("yr", "", .y)
+      )
+    }
+  )
+
+  if (exclude_intercept) {
+    coef_data <- coef_data %>% filter(term != "(Intercept)")
+  }
+
+  if (rename_terms) {
+    coef_data$term <- tibble(term = coef_data$term) %>%
+      rename_lmterm() %>%
+      .$term
+  }
+
+  if (!is.null(filter_terms)) {
+    coef_data <- coef_data %>%
+      filter(term %in% filter_terms) %>%
+      filter(!is.na(term)) %>%
+      mutate(term = factor(term, levels = rev(filter_terms)))
+  }
+
+  coef_data
+}
+
 #' Fix coefficient order for stargazer tables
 #'
 #' @param model_list A list of model objects with $model$coefficients
@@ -428,32 +478,16 @@ plot_coefs_single_party <- function(
   width = 7.5,
   single_legend_row = FALSE
 ) {
-  coef_plot_data <- imap_dfr(
+  # Use extract_model_coefs for coefficient extraction
+
+  coef_plot_data <- extract_model_coefs(
     model_list,
-    ~ {
-      coefs <- coef(.x$model)
-      se <- .x$se_robust
-      tibble(
-        term = names(coefs),
-        estimate = coefs,
-        conf.low = coefs - qnorm(0.975) * se,
-        conf.high = coefs + qnorm(0.975) * se,
-        year = gsub("yr", "", .y)
-      ) %>%
-        filter(term != "(Intercept)")
-    }
+    rename_terms = TRUE,
+    filter_terms = terms
   )
 
-  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-    rename_lmterm() %>%
-    .$term
-
-  coef_plot_data_filtered <- coef_plot_data %>%
-    filter(term %in% terms) %>%
-    mutate(term = factor(term, levels = rev(terms)))
-
   p <- ggplot(
-    coef_plot_data_filtered,
+    coef_plot_data,
     aes(x = estimate, y = term, color = year, shape = year)
   ) +
     scale_color_viridis_d(direction = -1, end = 0.85) +

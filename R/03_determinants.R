@@ -258,38 +258,15 @@ stargazer(
   out = here("tab", "lm_opr_determinants.tex")
 )
 
-## Coefficient plot
-coef_plot_data <- imap_dfr(
+## Coefficient plot (using extract_model_coefs utility)
+coef_plot_data <- extract_model_coefs(
   lm_opr_inc,
-  ~ {
-    model <- .x$model
-    se <- .x$se_robust
-    coefs <- coef(model)
-    tibble(
-      term = names(coefs),
-      estimate = coefs,
-      conf.low = coefs - qnorm(0.975) * se,
-      conf.high = coefs + qnorm(0.975) * se,
-      year = gsub("yr", "", .y)
-    ) %>%
-      filter(term != "(Intercept)")
-  }
+  rename_terms = TRUE,
+  filter_terms = key_terms
 )
 
-
-coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-  rename_lmterm() %>%
-  .$term
-
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% key_terms)
-
-coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = factor(term, levels = rev(key_terms)), color = year)) +
+p_filtered <- coef_plot_data %>%
+  ggplot(aes(x = estimate, y = term, color = year)) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
@@ -355,48 +332,27 @@ stargazer(
   out = here("tab", "lm_opr_determinants_star.tex")
 )
 
-## W-opr coefficient plot
+## W-opr coefficient plot (using extract_model_coefs utility)
 font_add(
   family = "Times New Roman",
   regular = "C:/Windows/Fonts/times.ttf"
 )
 showtext_auto()
 
-coef_plot_data <- imap_dfr(
+# Extract all coefficients (for reuse with different term filters)
+coef_plot_data_all <- extract_model_coefs(
   lm_opr_inc_star,
-  ~ {
-    model <- .x$model
-    se <- .x$se_robust
-    coefs <- coef(model)
-    tibble(
-      term = names(coefs),
-      estimate = coefs,
-      conf.low = coefs - qnorm(0.975) * se,
-      conf.high = coefs + qnorm(0.975) * se,
-      year = gsub("yr", "", .y)
-    ) %>%
-      filter(term != "(Intercept)")
-  }
+  rename_terms = TRUE,
+  filter_terms = NULL
 )
 
-coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-  rename_lmterm() %>%
-  .$term
+# Filter for key_terms
+coef_plot_data <- coef_plot_data_all %>%
+  filter(term %in% key_terms) %>%
+  mutate(term = factor(term, levels = rev(key_terms)))
 
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% key_terms)
-
-coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(
-    aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)),
-      color = year, shape = year
-    )
-  ) +
+p_filtered <- coef_plot_data %>%
+  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
@@ -417,21 +373,13 @@ ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
   device = cairo_pdf
 )
 
-## W-opr coefficient plot - succinct ver.
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% sum_terms)
+## W-opr coefficient plot - succinct ver. (reusing coef_plot_data_all)
+coef_plot_data_sum <- coef_plot_data_all %>%
+  filter(term %in% sum_terms) %>%
+  mutate(term = factor(term, levels = rev(sum_terms)))
 
-coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(
-    aes(
-      x = estimate, y = factor(term, levels = rev(sum_terms)),
-      color = year, shape = year
-    )
-  ) +
+p_filtered <- coef_plot_data_sum %>%
+  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
@@ -501,42 +449,22 @@ stargazer(
   out = here("tab", "lm_lca_determinants.tex")
 )
 
-## Sym-opr coefficient plot - full ver.
-coef_plot_data <- imap_dfr(
+## Sym-opr coefficient plot - full ver. (using extract_model_coefs utility)
+# Extract all coefficients (for reuse with different term filters)
+coef_plot_data_lca_all <- extract_model_coefs(
   lm_lca_inc,
-  ~ {
-    model <- .x$model
-    se <- .x$se_robust
-    coefs <- coef(model)
-    tibble(
-      term = names(coefs),
-      estimate = coefs,
-      conf.low = coefs - qnorm(0.975) * se,
-      conf.high = coefs + qnorm(0.975) * se,
-      year = gsub("yr", "", .y)
-    ) %>%
-      filter(term != "(Intercept)")
-  }
+  rename_terms = TRUE,
+  filter_terms = NULL
 )
 
-coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-  rename_lmterm() %>%
-  .$term
-
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% key_terms)
-
-coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+# Filter for key_terms
+coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
+  filter(term %in% key_terms) %>%
   filter(!is.na(term)) %>%
-  mutate(term = factor(term))
+  mutate(term = factor(term, levels = rev(key_terms)))
 
 p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(
-    aes(
-      x = estimate, y = factor(term, levels = rev(key_terms)),
-      color = year, shape = year
-    )
-  ) +
+  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
@@ -557,21 +485,14 @@ ggsave(here("fig", "coefplot_lca_determinants.pdf"),
   device = cairo_pdf
 )
 
-## Sym-opr coefficient plot -- succinct ver
-coef_plot_data_filtered <- coef_plot_data %>%
-  filter(term %in% sum_terms)
-
-coef_plot_data_filtered_clean <- coef_plot_data_filtered %>%
+## Sym-opr coefficient plot -- succinct ver (reusing coef_plot_data_lca_all)
+coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
+  filter(term %in% sum_terms) %>%
   filter(!is.na(term)) %>%
-  mutate(term = factor(term))
+  mutate(term = factor(term, levels = rev(sum_terms)))
 
 p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(
-    aes(
-      x = estimate, y = factor(term, levels = rev(sum_terms)),
-      color = year, shape = year
-    )
-  ) +
+  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
