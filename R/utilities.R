@@ -59,6 +59,17 @@ issue_selected <- setdiff(
   )
 )
 
+issue_labels <- c(
+  health_repeal_aca      = "Repeal ACA",
+  gun_ban_rifles         = "Ban assault rifles",
+  gun_concealed_carry    = "Concealed carry",
+  immigration_legal      = "Legal status for immigrants",
+  abortion_unconditional = "Abortion choice",
+  environment_emissions  = "Regulate CO2 emissions",
+  environment_renewable  = "Renewable energy mandate",
+  environment_clean      = "Strengthen Clean Air/Water"
+)
+
 analysis_years <- seq(2014, 2024, 2)
 
 key_terms <- c(

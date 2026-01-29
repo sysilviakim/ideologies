@@ -1,0 +1,370 @@
+source(here::here("R", "utilities.R"))
+
+# Setup ========================================================================
+load(here("data", "tidy", "ces_final.Rda"))
+load(here("data", "tidy", "ces_succinct.Rda"))
+crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
+  clean_names()
+names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+
+# Partisan share descriptives ==================================================
+## Setup & Data Prep -----------------------------------------------------------
+df_full <- ces_succinct %>%
+  bind_rows(.id = "year_label") %>%
+  mutate(year = as.numeric(gsub("yr", "", year_label)))
+
+## 1. Figure A: Partisan Share Over Time (True Composition) --------------------
+partisan_trend_full <- df_full %>%
+  filter(!is.na(pid3)) %>%
+  count(year, pid3) %>%
+  group_by(year) %>%
+  mutate(
+    share = n / sum(n),
+    se = sqrt((share * (1 - share)) / n),
+    lower = share - 1.96 * se,
+    upper = share + 1.96 * se
+  ) %>%
+  ungroup()
+
+p_partisan_share <- ggplot(
+  partisan_trend_full,
+  aes(x = year, y = share, color = pid3, group = pid3, shape = pid3)
+) +
+  geom_line() +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
+  ) +
+  scale_color_manual(values = pid3_color) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 0.6)
+  ) +
+  scale_x_continuous(breaks = analysis_years) +
+  labs(x = "Year", y = "Proportion", color = NULL, shape = NULL) +
+  theme_bw() +
+  theme(text = element_text(family = "serif"), legend.position = "bottom")
+
+print(p_partisan_share)
+ggsave(
+  here("fig", "partisan_share_full.pdf"),
+  p_partisan_share,
+  width = 6.5, height = 4
+)
+
+## 2. Figure B: Republican Ideology --------------------------------------------
+rep_ideo_trend_full <- df_full %>%
+  filter(pid3 == "Republican") %>%
+  mutate(
+    ideo_cat = case_when(
+      grepl("Liberal", ideo7) ~ "Liberal",
+      grepl("Conservative", ideo7) ~ "Conservative",
+      grepl("Moderate|Middle", ideo7) ~ "Moderate",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(ideo_cat)) %>%
+  count(year, ideo_cat) %>%
+  group_by(year) %>%
+  mutate(
+    share = n / sum(n),
+    se = sqrt((share * (1 - share)) / n),
+    lower = share - 1.96 * se,
+    upper = share + 1.96 * se
+  ) %>%
+  ungroup()
+
+p_rep_sorting <- ggplot(
+  rep_ideo_trend_full,
+  aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)
+) +
+  geom_line() +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
+  ) +
+  scale_color_manual(values = pid3_color) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 1)
+  ) +
+  scale_x_continuous(breaks = analysis_years) +
+  labs(
+    x = "Year", y = "Proportion (within Republicans)",
+    color = NULL, shape = NULL
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "serif"),
+    legend.position = "bottom"
+  )
+
+print(p_rep_sorting)
+ggsave(
+  here("fig", "rep_sorting_full.pdf"), p_rep_sorting,
+  width = 6.5, height = 4
+)
+
+## 3. Figure C: Democrat Ideology ----------------------------------------------
+dem_ideo_trend_full <- df_full %>%
+  filter(pid3 == "Democrat") %>%
+  mutate(
+    ideo_cat = case_when(
+      grepl("Liberal", ideo7) ~ "Liberal",
+      grepl("Conservative", ideo7) ~ "Conservative",
+      grepl("Moderate|Middle", ideo7) ~ "Moderate",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(ideo_cat)) %>%
+  count(year, ideo_cat) %>%
+  group_by(year) %>%
+  mutate(
+    share = n / sum(n),
+    se = sqrt((share * (1 - share)) / n),
+    lower = share - 1.96 * se,
+    upper = share + 1.96 * se
+  ) %>%
+  ungroup()
+
+p_dem_sorting <- ggplot(
+  dem_ideo_trend_full,
+  aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)
+) +
+  geom_line() +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
+  ) +
+  scale_color_manual(values = pid3_color) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 1)
+  ) +
+  scale_x_continuous(breaks = analysis_years) +
+  labs(
+    x = "Year", y = "Proportion (within Democrats)",
+    color = NULL, shape = NULL
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "serif"),
+    legend.position = "bottom"
+  )
+
+print(p_dem_sorting)
+ggsave(
+  here("fig", "dem_sorting_full.pdf"), p_dem_sorting,
+  width = 6.5, height = 4
+)
+
+# Correlation ==================================================================
+## correlation between opr incongruence and sym-opr incongruence
+
+## Binary measure (bottom 5% cutoff)
+inc_cor_binary <- function(df, group_label = "All") {
+  df %>%
+    filter(!is.na(inc_lzstar), !is.na(inc_lca_basic)) %>%
+    summarise(
+      n = n(),
+      cor = cor(inc_lzstar, inc_lca_basic),
+      .groups = "drop"
+    ) %>%
+    mutate(group = group_label)
+}
+
+## Continuous measure
+inc_cor_continuous <- function(df, group_label = "All") {
+  df %>%
+    filter(!is.na(negative_lzstar), !is.na(inc_lca_basic)) %>%
+    summarise(
+      n = n(),
+      cor = cor(negative_lzstar, inc_lca_basic),
+      .groups = "drop"
+    ) %>%
+    mutate(group = group_label)
+}
+
+## Helper to build correlation table
+build_cor_table <- function(cor_func) {
+  correlation_by_year <- ces_final %>%
+    imap_dfr(~ {
+      all <- cor_func(.x, "All")
+      dem <- cor_func(filter(.x, pid3 == "Democrat"), "Democrat")
+      rep <- cor_func(filter(.x, pid3 == "Republican"), "Republican")
+      ind <- cor_func(filter(.x, pid3 == "Independent"), "Independent")
+
+      bind_rows(all, dem, rep, ind) %>%
+        mutate(year = .y)
+    }) %>%
+    select(year, group, cor, n)
+
+  correlation_by_year <- correlation_by_year %>%
+    mutate(year = as.numeric(gsub("yr", "", year)))
+
+  cor_n_table <- correlation_by_year %>%
+    pivot_wider(
+      names_from = year,
+      values_from = c(cor, n),
+      names_glue = "{year}_{.value}"
+    ) %>%
+    arrange(
+      factor(
+        group,
+        levels = c("All", "Democrat", "Republican", "Independent")
+      )
+    ) %>%
+    mutate(across(where(is.numeric), round, 3))
+
+  cor_n_table <- cor_n_table %>%
+    select(
+      group,
+      `2014_cor`, `2014_n`,
+      `2016_cor`, `2016_n`,
+      `2018_cor`, `2018_n`,
+      `2020_cor`, `2020_n`,
+      `2022_cor`, `2022_n`,
+      `2024_cor`, `2024_n`
+    )
+
+  new_colnames <- c(" ", rep(c("r", "N"), times = 6))
+  colnames(cor_n_table) <- new_colnames
+  cor_n_table
+}
+
+## Binary measure table (bottom 5% cutoff)
+cor_table_binary <- build_cor_table(inc_cor_binary)
+cor_table_binary %>%
+  kbl(
+    format = "latex",
+    booktabs = TRUE,
+    align = "lcccccccccccccc",
+    escape = TRUE
+  ) %>%
+  add_header_above(c(
+    " " = 1,
+    "2014" = 2,
+    "2016" = 2,
+    "2018" = 2,
+    "2020" = 2,
+    "2022" = 2,
+    "2024" = 2
+  )) %>%
+  save_kable("tab/corr_overtime.tex")
+
+## Continuous measure table
+cor_table_continuous <- build_cor_table(inc_cor_continuous)
+cor_table_continuous %>%
+  kbl(
+    format = "latex",
+    booktabs = TRUE,
+    align = "lcccccccccccccc",
+    escape = TRUE
+  ) %>%
+  add_header_above(c(
+    " " = 1,
+    "2014" = 2,
+    "2016" = 2,
+    "2018" = 2,
+    "2020" = 2,
+    "2022" = 2,
+    "2024" = 2
+  )) %>%
+  save_kable("tab/corr_overtime_con.tex")
+
+# MCMC =========================================================================
+## Data sampling ---------------------------------------------------------------
+set.seed(1234)
+
+# To ensure computational efficiency for MCMC, draw a random sample of 1,000
+# respondents per survey wave.
+# In total, 1000 * 6 = 6000 respondents
+mcmc_sample <- ces_final %>%
+  map_dfr(~ sample_n(.x, 1000), .id = "year")
+
+# Response matrix for the 8 policy issues (NA omit)
+mcmc_matrix <- mcmc_sample %>%
+  select(
+    health_repeal_aca, gun_ban_rifles, gun_concealed_carry,
+    immigration_legal, abortion_unconditional, environment_emissions,
+    environment_renewable, environment_clean
+  ) %>%
+  na.omit() %>%
+  as.matrix()
+
+## Bayesian IRT model estimation -----------------------------------------------
+# Using MCMCpack::MCMCirt1d for a one-dimensional IRT
+# Constraints: Set 'health_repeal_aca' + for ideology direction
+fit_robust <- MCMCirt1d(
+  mcmc_matrix,
+  theta.constraints = list(health_repeal_aca = "+"),
+  burnin = 1000, # get rid of first 1,000 iterations
+  mcmc = 5000, # total MCMC iterations after burn-in
+  thin = 10, # Keep every 10th sample to reduce autocorrelation
+  verbose = 500,
+  store.ability = TRUE,
+  store.item = TRUE
+)
+
+## Convergence Diagnostics -----------------------------------------------------
+### 1. Visual Inspection -------------------------------------------------------
+# Trace plots and density plots for item parameters
+plot(fit_robust)
+summary(fit_robust)
+
+library(coda)
+mcmc_samples <- as.mcmc(fit_robust)
+
+### 2. Effective Sample Size (ESS) ---------------------------------------------
+# Ensures the MCMC chain provided enough independent information
+# (Target > 100-500)
+ess_values <- effectiveSize(mcmc_samples)
+summary(ess_values)
+
+### 3. Geweke Diagnostic -------------------------------------------------------
+# Tests for convergence by comparing the mean of the start and end of the chain.
+# Z-scores within [-1.96, 1.96] indicate that the chain has converged.
+gw_res <- geweke.diag(mcmc_samples)
+
+# Check convergence for item parameters (first 16 parameters)
+head(gw_res$z, 16)
+
+# Calculate the failure ratio (proportion of parameters with |Z| > 1.96)
+# A ratio around or below 5% suggests excellent global convergence.
+fail_ratio <- mean(abs(gw_res$z) > 1.96, na.rm = TRUE)
+cat("Convergence failure ratio: ", round(fail_ratio * 100, 2), "%")
+
+## Correlation Analysis (MLE vs. MCMC) -----------------------------------------
+
+# Clean the original sample to match the rows used in the MCMC matrix
+mcmc_sample_clean <- mcmc_sample %>%
+  filter(
+    complete.cases(select(
+      .,
+      health_repeal_aca, gun_ban_rifles, gun_concealed_carry,
+      immigration_legal, abortion_unconditional, environment_emissions,
+      environment_renewable, environment_clean
+    ))
+  )
+
+# Extract posterior means of 'theta' (latent ideology scores)
+# for each respondent
+theta_mcmc <- colMeans(fit_robust[, grep("theta", colnames(fit_robust))])
+mcmc_sample_clean$theta_mcmc <- theta_mcmc
+
+# Align the polarity of MCMC scores with MLE scores
+# (IRT models are identified up to a sign change;
+# we flip the sign to match direction)
+mcmc_sample_clean$theta_mcmc_rev <- -mcmc_sample_clean$theta_mcmc
+
+# Calculate final correlation between MLE ability scores
+# and MCMC posterior means
+final_cor_positive <- cor(
+  mcmc_sample_clean$ability_lzstar,
+  mcmc_sample_clean$theta_mcmc_rev
+)
+
+cat("Final Correlation (MLE vs. MCMC): ", round(final_cor_positive, 4))
