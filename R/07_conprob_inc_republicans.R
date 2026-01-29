@@ -1,5 +1,4 @@
 source(here::here("R", "utilities.R"))
-library(xtable)
 load(here("data", "tidy", "ces_final.Rda"))
 
 # Which issue makes R incongruence?=============================================

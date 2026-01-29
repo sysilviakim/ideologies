@@ -95,7 +95,9 @@ recode_vote_past <- function(df, year_key) {
     mutate(
       candidate = vote_map[as.character(participation_turnout_past)],
       vote_choice = candidate_party[candidate],
-      vote_choice = factor(vote_choice, levels = c("Democrat", "Republican", "Other"))
+      vote_choice = factor(
+        vote_choice, levels = c("Democrat", "Republican", "Other")
+      )
     )
 
   return(df)

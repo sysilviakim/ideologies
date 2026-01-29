@@ -7,19 +7,6 @@ df_full <- ces_succinct %>%
   bind_rows(.id = "year_label") %>%
   mutate(year = as.numeric(gsub("yr", "", year_label)))
 
-# Define Colors (Keep consistency)
-pid3_color <- c(
-  "Democrat" = "#67a9cf",
-  "Republican" = "#b2182b",
-  "Independent" = "darkgray"
-)
-
-ideo_colors <- c(
-  "Conservative" = "#b2182b",
-  "Moderate" = "grey50",
-  "Liberal" = "#67a9cf"
-)
-font_family <- "serif"
 # 1. Figure A: Partisan Share Over Time (True Composition) --------------------
 partisan_trend_full <- df_full %>%
   filter(!is.na(pid3)) %>%
@@ -41,7 +28,7 @@ p_partisan_share <- ggplot(
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
   geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
-    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
   ) +
   scale_color_manual(values = pid3_color) +
   scale_y_continuous(
@@ -51,11 +38,14 @@ p_partisan_share <- ggplot(
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
   labs(x = "Year", y = "Proportion", color = NULL, shape = NULL) +
   theme_bw() +
-  theme(text = element_text(family = font_family), legend.position = "bottom")
+  theme(text = element_text(family = "serif"), legend.position = "bottom")
 
 print(p_partisan_share)
-ggsave(here("fig", "partisan_share_full.pdf"), p_partisan_share, width = 6.5, height = 4)
-
+ggsave(
+  here("fig", "partisan_share_full.pdf"),
+  p_partisan_share,
+  width = 6.5, height = 4
+)
 
 # 2. Figure B: Republican Ideology --------------------------------------------
 rep_ideo_trend_full <- df_full %>%
@@ -87,9 +77,9 @@ p_rep_sorting <- ggplot(
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
   geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
-    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
   ) +
-  scale_color_manual(values = ideo_colors) +
+  scale_color_manual(values = pid3_color) +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 1)
@@ -101,7 +91,7 @@ p_rep_sorting <- ggplot(
   ) +
   theme_bw() +
   theme(
-    text = element_text(family = font_family),
+    text = element_text(family = "serif"),
     legend.position = "bottom"
   )
 
@@ -142,9 +132,9 @@ p_dem_sorting <- ggplot(
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
   geom_text(aes(label = scales::percent(share, accuracy = 0.1)),
-    vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
+    vjust = -1.5, size = 3, show.legend = FALSE, family = "serif"
   ) +
-  scale_color_manual(values = ideo_colors) +
+  scale_color_manual(values = pid3_color) +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1),
     limits = c(0, 1)
@@ -156,7 +146,7 @@ p_dem_sorting <- ggplot(
   ) +
   theme_bw() +
   theme(
-    text = element_text(family = font_family),
+    text = element_text(family = "serif"),
     legend.position = "bottom"
   )
 
