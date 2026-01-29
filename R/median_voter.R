@@ -1,4 +1,6 @@
 source(here::here("R", "utilities.R"))
+# Run 08_turnout.R first to get lm_turnout
+source(here::here("R", "08_turnout.R"))
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
@@ -70,7 +72,10 @@ predicted_turnout_by_year
 predicted_turnout_by_year <- predicted_turnout_by_year %>%
   mutate(year = as.integer(year))
 
-p <- ggplot(predicted_turnout_by_year, aes(x = factor(year), y = predicted_turnout, fill = incongruity)) +
+p <- ggplot(
+  predicted_turnout_by_year,
+  aes(x = factor(year), y = predicted_turnout, fill = incongruity)
+) +
   geom_col(position = position_dodge(width = 0.6), width = 0.5) +
   scale_y_continuous(
     labels = scales::percent_format(accuracy = 1),

@@ -33,7 +33,10 @@ partisan_trend_full <- df_full %>%
   ) %>%
   ungroup()
 
-p_partisan_share <- ggplot(partisan_trend_full, aes(x = year, y = share, color = pid3, group = pid3, shape = pid3)) +
+p_partisan_share <- ggplot(
+  partisan_trend_full,
+  aes(x = year, y = share, color = pid3, group = pid3, shape = pid3)
+) +
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
@@ -41,7 +44,10 @@ p_partisan_share <- ggplot(partisan_trend_full, aes(x = year, y = share, color =
     vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
   ) +
   scale_color_manual(values = pid3_color) +
-  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 0.6)) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 0.6)
+  ) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
   labs(x = "Year", y = "Proportion", color = NULL, shape = NULL) +
   theme_bw() +
@@ -73,7 +79,10 @@ rep_ideo_trend_full <- df_full %>%
   ) %>%
   ungroup()
 
-p_rep_sorting <- ggplot(rep_ideo_trend_full, aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)) +
+p_rep_sorting <- ggplot(
+  rep_ideo_trend_full,
+  aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)
+) +
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
@@ -81,14 +90,26 @@ p_rep_sorting <- ggplot(rep_ideo_trend_full, aes(x = year, y = share, color = id
     vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
   ) +
   scale_color_manual(values = ideo_colors) +
-  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 1)
+  ) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
-  labs(x = "Year", y = "Proportion (within Republicans)", color = NULL, shape = NULL) +
+  labs(
+    x = "Year", y = "Proportion (within Republicans)",
+    color = NULL, shape = NULL
+  ) +
   theme_bw() +
-  theme(text = element_text(family = font_family), legend.position = "bottom")
+  theme(
+    text = element_text(family = font_family),
+    legend.position = "bottom"
+  )
 
 print(p_rep_sorting)
-ggsave(here("fig", "rep_sorting_full.pdf"), p_rep_sorting, width = 6.5, height = 4)
+ggsave(
+  here("fig", "rep_sorting_full.pdf"), p_rep_sorting,
+  width = 6.5, height = 4
+)
 
 
 # 3. Figure C: Democrat Ideology ----------------------------------------------
@@ -113,7 +134,10 @@ dem_ideo_trend_full <- df_full %>%
   ) %>%
   ungroup()
 
-p_dem_sorting <- ggplot(dem_ideo_trend_full, aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)) +
+p_dem_sorting <- ggplot(
+  dem_ideo_trend_full,
+  aes(x = year, y = share, color = ideo_cat, group = ideo_cat, shape = ideo_cat)
+) +
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
@@ -121,11 +145,23 @@ p_dem_sorting <- ggplot(dem_ideo_trend_full, aes(x = year, y = share, color = id
     vjust = -1.5, size = 3, show.legend = FALSE, family = font_family
   ) +
   scale_color_manual(values = ideo_colors) +
-  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 1)
+  ) +
   scale_x_continuous(breaks = seq(2014, 2024, 2)) +
-  labs(x = "Year", y = "Proportion (within Democrats)", color = NULL, shape = NULL) +
+  labs(
+    x = "Year", y = "Proportion (within Democrats)",
+    color = NULL, shape = NULL
+  ) +
   theme_bw() +
-  theme(text = element_text(family = font_family), legend.position = "bottom")
+  theme(
+    text = element_text(family = font_family),
+    legend.position = "bottom"
+  )
 
 print(p_dem_sorting)
-ggsave(here("fig", "dem_sorting_full.pdf"), p_dem_sorting, width = 6.5, height = 4)
+ggsave(
+  here("fig", "dem_sorting_full.pdf"), p_dem_sorting,
+  width = 6.5, height = 4
+)

@@ -2,6 +2,16 @@ source(here::here("R", "utilities.R"))
 load(here("data", "tidy", "ces_final.Rda"))
 library(strucchange)
 
+# Helper function to safely call confint
+safe_confint <- function(bp) {
+  bps <- breakpoints(bp)$breakpoints
+  if (length(bps) > 0 && !all(is.na(bps))) {
+    confint(bp)
+  } else {
+    message("No breakpoints found")
+  }
+}
+
 # Within-operational ===========================================================
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +
   scale_y_continuous(limits = c(-0.005, 0.1))
@@ -16,7 +26,7 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 
 summary(bp) # BIC, RSS, chosen number of breaks
 breakdates(bp) # estimated break locations (by index)
-confint(bp) # confidence intervals for break dates
+safe_confint(bp)
 
 df$year[breakpoints(bp)$breakpoints]
 ## 2020 for Republicans
@@ -31,7 +41,7 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 
 summary(bp)
 breakdates(bp)
-confint(bp)
+safe_confint(bp)
 ## No breakpoints
 
 # Symbolic-operational =========================================================
@@ -50,7 +60,7 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 
 summary(bp)
 breakdates(bp)
-confint(bp)
+safe_confint(bp)
 df$year[breakpoints(bp)$breakpoints]
 ## 2016
 
@@ -64,6 +74,6 @@ bp <- breakpoints(y ~ 1, data = df, h = 2)
 
 summary(bp)
 breakdates(bp)
-confint(bp)
+safe_confint(bp)
 df$year[breakpoints(bp)$breakpoints]
 ## 2016

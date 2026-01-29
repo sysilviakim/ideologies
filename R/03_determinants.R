@@ -356,7 +356,10 @@ stargazer(
 )
 
 ## W-opr coefficient plot
-font_add(family = "Times New Roman", regular = "Times New Roman.ttf")
+font_add(
+  family = "Times New Roman",
+  regular = "C:/Windows/Fonts/times.ttf"
+)
 showtext_auto()
 
 coef_plot_data <- imap_dfr(

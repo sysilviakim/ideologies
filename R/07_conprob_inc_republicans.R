@@ -74,8 +74,8 @@ if (any(!num_cols)) {
   df_fmt[!num_cols] <- lapply(df_fmt[!num_cols], as.character)
 }
 
-# Alignment: first col left, rest right (equivalent to "lrrrrrrr")
-align_vec <- c("ll", rep("r", ncol(df_fmt) - 1))
+# Alignment: row name (l) + first col left, rest right
+align_vec <- c("l", "l", rep("r", ncol(df_fmt) - 1))
 
 tab <- xtable(df_fmt, align = align_vec)
 

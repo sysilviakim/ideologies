@@ -1,8 +1,6 @@
-library(dplyr)
-library(tidyr)
-library(ggplot2)
-library(purrr)
-library(here)
+# This script requires objects from 08_turnout.R
+source(here::here("R", "08_turnout.R"))
+load(here::here("data", "tidy", "ces_succinct.Rda"))
 
 ## predicted prob and CI
 get_reference_row <- function(df) {

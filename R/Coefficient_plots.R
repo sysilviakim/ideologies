@@ -1,7 +1,10 @@
+# This script requires objects from 03_determinants.R and 08_turnout.R
+# Run those scripts first or source them here
+source(here::here("R", "utilities.R"))
+source(here::here("R", "03_determinants.R"))
+source(here::here("R", "08_turnout.R"))
+
 library(broom)
-library(dplyr)
-library(purrr)
-library(ggplot2)
 library(lmtest)
 library(sandwich)
 library(forcats)
@@ -26,7 +29,7 @@ extract_coef_df <- function(lm_list, var_labels) {
   })
 }
 
-coef_data <- extract_coef_df(lm_incongruity, target_vars)
+coef_data <- extract_coef_df(lm_opr_inc, target_vars)
 
 ## Visualization
 p <- ggplot(coef_data, aes(x = year, y = estimate, color = term, group = term)) +
