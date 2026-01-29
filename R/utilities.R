@@ -54,7 +54,7 @@ issue_areas <- c(
 issue_selected <- setdiff(
   issue_areas,
   c(
-    "mininum_wage", "abortion_insurance",
+    "minimum_wage", "abortion_insurance",
     "abortion_expenditure", "environment_efficiency"
   )
 )
