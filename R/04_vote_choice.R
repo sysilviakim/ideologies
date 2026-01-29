@@ -219,13 +219,6 @@ run_party_model <- function(data_list, party) {
 lm_vtchoice_dem <- run_party_model(ces_final, "Democrat")
 lm_vtchoice_rep <- run_party_model(ces_final, "Republican")
 
-fix_order <- function(model_list, desired_order) {
-  all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
-    rename_lmterm() %>%
-    .$term
-  c(desired_order, setdiff(all_terms, desired_order))
-}
-
 order_dem <- fix_order(lm_vtchoice_dem, order_vec)
 order_rep <- fix_order(lm_vtchoice_rep, order_vec)
 
@@ -267,70 +260,19 @@ stargazer(
   out = here("tab", "lm_vtrep.tex")
 )
 
-## Coefficient plot
-plot_coefs_single_party <- function(model_list, outfile, key_terms) {
-  coef_plot_data <- imap_dfr(
-    model_list,
-    ~ {
-      coefs <- coef(.x$model)
-      se <- .x$se_robust
-      tibble(
-        term = names(coefs),
-        estimate = coefs,
-        conf.low = coefs - qnorm(0.975) * se,
-        conf.high = coefs + qnorm(0.975) * se,
-        year = gsub("yr", "", .y)
-      ) %>%
-        filter(term != "(Intercept)")
-    }
-  )
-
-  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-    rename_lmterm() %>%
-    .$term
-
-  coef_plot_data_filtered <- coef_plot_data %>%
-    filter(term %in% key_terms) %>%
-    mutate(term = factor(term, levels = rev(key_terms)))
-
-  p <- ggplot(
-    coef_plot_data_filtered,
-    aes(x = estimate, y = term, color = year, shape = year)
-  ) +
-    scale_color_viridis_d(direction = -1, end = 0.85) +
-    geom_point(position = position_dodge(width = 0.6)) +
-    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-      height = 0.2, position = position_dodge(width = 0.6)
-    ) +
-    labs(
-      x = "Coefficient Estimate",
-      y = NULL
-    ) +
-    theme_minimal(base_size = 11) +
-    theme(
-      text = element_text(family = "Times New Roman"),
-      legend.position = "bottom"
-    )
-
-  ggsave(
-    here("fig", outfile),
-    plot = p,
-    width = 7.5, height = 6,
-    device = cairo_pdf
-  )
-}
+## Coefficient plots (using utility function)
 ## Dem
 plot_coefs_single_party(
   model_list = lm_vtchoice_dem,
   outfile = "coefplot_vtdem.pdf",
-  key_terms = key_terms
+  terms = key_terms
 )
 
 ## Rep
 plot_coefs_single_party(
   model_list = lm_vtchoice_rep,
   outfile = "coefplot_vtrep.pdf",
-  key_terms = key_terms
+  terms = key_terms
 )
 
 ### lzstar ver.------------------------------------------------------------
@@ -356,14 +298,6 @@ run_party_model_star <- function(data_list, party) {
 
 lm_vtchoice_dem_star <- run_party_model_star(ces_final, "Democrat")
 lm_vtchoice_rep_star <- run_party_model_star(ces_final, "Republican")
-
-
-fix_order <- function(model_list, desired_order) {
-  all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
-    rename_lmterm() %>%
-    .$term
-  c(desired_order, setdiff(all_terms, desired_order))
-}
 
 order_dem_star <- fix_order(lm_vtchoice_dem_star, order_vec)
 order_rep_star <- fix_order(lm_vtchoice_rep_star, order_vec)
@@ -406,141 +340,42 @@ stargazer(
   out = here("tab", "lm_vtrep_star.tex")
 )
 
-## Coefficient plot -- full ver.
-plot_coefs_single_party <- function(model_list, outfile, key_terms) {
-  coef_plot_data <- imap_dfr(
-    model_list,
-    ~ {
-      coefs <- coef(.x$model)
-      se <- .x$se_robust
-      tibble(
-        term = names(coefs),
-        estimate = coefs,
-        conf.low = coefs - qnorm(0.975) * se,
-        conf.high = coefs + qnorm(0.975) * se,
-        year = gsub("yr", "", .y)
-      ) %>%
-        filter(term != "(Intercept)")
-    }
-  )
-
-  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-    rename_lmterm() %>%
-    .$term
-
-  coef_plot_data_filtered <- coef_plot_data %>%
-    filter(term %in% key_terms) %>%
-    mutate(term = factor(term, levels = rev(key_terms)))
-
-  p <- ggplot(
-    coef_plot_data_filtered,
-    aes(x = estimate, y = term, color = year, shape = year)
-  ) +
-    scale_color_viridis_d(direction = -1, end = 0.85) +
-    geom_point(position = position_dodge(width = 0.6)) +
-    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-      height = 0.2, position = position_dodge(width = 0.6)
-    ) +
-    labs(
-      x = "Coefficient Estimate",
-      y = NULL
-    ) +
-    theme_minimal(base_size = 11) +
-    theme(
-      text = element_text(family = "Times New Roman"),
-      legend.position = "bottom"
-    ) +
-    scale_x_continuous(limits = c(-0.4, 0.4)) +
-    ## Only one row in legend
-    guides(color = guide_legend(nrow = 1))
-
-  ggsave(
-    here("fig", outfile),
-    plot = p,
-    width = 7.5, height = 6,
-    device = cairo_pdf
-  )
-}
-
+## Coefficient plots -- full ver. (using utility function with x_limits)
 ## Dem
 plot_coefs_single_party(
   model_list = lm_vtchoice_dem_star,
   outfile = "coefplot_vtdem_star.pdf",
-  key_terms = key_terms
+  terms = key_terms,
+  x_limits = c(-0.4, 0.4),
+  single_legend_row = TRUE
 )
 
 ## Rep
 plot_coefs_single_party(
   model_list = lm_vtchoice_rep_star,
   outfile = "coefplot_vtrep_star.pdf",
-  key_terms = key_terms
+  terms = key_terms,
+  x_limits = c(-0.4, 0.4),
+  single_legend_row = TRUE
 )
 
-## Coefficient plot - succinct ver.
-plot_coefs_single_party <- function(model_list, outfile, sum_terms) {
-  coef_plot_data <- imap_dfr(
-    model_list,
-    ~ {
-      coefs <- coef(.x$model)
-      se <- .x$se_robust
-      tibble(
-        term = names(coefs),
-        estimate = coefs,
-        conf.low = coefs - qnorm(0.975) * se,
-        conf.high = coefs + qnorm(0.975) * se,
-        year = gsub("yr", "", .y)
-      ) %>%
-        filter(term != "(Intercept)")
-    }
-  )
-
-  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
-    rename_lmterm() %>%
-    .$term
-
-  coef_plot_data_filtered <- coef_plot_data %>%
-    filter(term %in% sum_terms) %>%
-    mutate(term = factor(term, levels = rev(sum_terms)))
-
-  p <- ggplot(
-    coef_plot_data_filtered,
-    aes(x = estimate, y = term, color = year, shape = year)
-  ) +
-    scale_color_viridis_d(direction = -1, end = 0.85) +
-    geom_point(position = position_dodge(width = 0.6)) +
-    geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-      height = 0.2, position = position_dodge(width = 0.6)
-    ) +
-    labs(
-      x = "Coefficient Estimate",
-      y = NULL
-    ) +
-    theme_minimal(base_size = 11) +
-    theme(
-      text = element_text(family = "Times New Roman"),
-      legend.position = "bottom"
-    ) +
-    scale_x_continuous(limits = c(-0.4, 0.4)) +
-    ## Only one row in legend
-    guides(color = guide_legend(nrow = 1))
-
-  ggsave(
-    here("fig", outfile),
-    plot = p,
-    width = 7.5, height = 3,
-    device = cairo_pdf
-  )
-}
+## Coefficient plots - succinct ver. (using utility function with height=3)
 ## Dem
 plot_coefs_single_party(
   model_list = lm_vtchoice_dem_star,
   outfile = "coefplot_vtdem_star_sum.pdf",
-  sum_terms = sum_terms
+  terms = sum_terms,
+  x_limits = c(-0.4, 0.4),
+  height = 3,
+  single_legend_row = TRUE
 )
 
 ## Rep
 plot_coefs_single_party(
   model_list = lm_vtchoice_rep_star,
   outfile = "coefplot_vtrep_star_sum.pdf",
-  sum_terms = sum_terms
+  terms = sum_terms,
+  x_limits = c(-0.4, 0.4),
+  height = 3,
+  single_legend_row = TRUE
 )

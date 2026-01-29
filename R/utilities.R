@@ -397,3 +397,90 @@ order_vec <- c(
   "Income: 150k or more",
   "Income: Prefer not to say"
 )
+
+#' Fix coefficient order for stargazer tables
+#'
+#' @param model_list A list of model objects with $model$coefficients
+#' @param desired_order Character vector of terms to appear first
+#' @return Character vector with desired_order first, then remaining terms
+fix_order <- function(model_list, desired_order) {
+  all_terms <- tibble(term = names(model_list[[1]]$model$coefficients)) %>%
+    rename_lmterm() %>%
+    .$term
+  c(desired_order, setdiff(all_terms, desired_order))
+}
+
+#' Plot coefficient estimates for a single party model
+#'
+#' @param model_list List of models with $model and $se_robust
+#' @param outfile Output filename (saved to fig/ directory)
+#' @param terms Character vector of terms to include in plot
+#' @param x_limits Optional numeric vector c(min, max) for x-axis limits
+#' @param height Plot height in inches (default 6)
+#' @param width Plot width in inches (default 7.5)
+#' @param single_legend_row If TRUE, show legend in single row
+plot_coefs_single_party <- function(
+  model_list,
+  outfile,
+  terms,
+  x_limits = NULL,
+  height = 6,
+  width = 7.5,
+  single_legend_row = FALSE
+) {
+  coef_plot_data <- imap_dfr(
+    model_list,
+    ~ {
+      coefs <- coef(.x$model)
+      se <- .x$se_robust
+      tibble(
+        term = names(coefs),
+        estimate = coefs,
+        conf.low = coefs - qnorm(0.975) * se,
+        conf.high = coefs + qnorm(0.975) * se,
+        year = gsub("yr", "", .y)
+      ) %>%
+        filter(term != "(Intercept)")
+    }
+  )
+
+  coef_plot_data$term <- tibble(term = coef_plot_data$term) %>%
+    rename_lmterm() %>%
+    .$term
+
+  coef_plot_data_filtered <- coef_plot_data %>%
+    filter(term %in% terms) %>%
+    mutate(term = factor(term, levels = rev(terms)))
+
+  p <- ggplot(
+    coef_plot_data_filtered,
+    aes(x = estimate, y = term, color = year, shape = year)
+  ) +
+    scale_color_viridis_d(direction = -1, end = 0.85) +
+    geom_point(position = position_dodge(width = 0.6)) +
+    geom_errorbarh(
+      aes(xmin = conf.low, xmax = conf.high),
+      height = 0.2, position = position_dodge(width = 0.6)
+    ) +
+    labs(x = "Coefficient Estimate", y = NULL) +
+    theme_minimal(base_size = 11) +
+    theme(
+      text = element_text(family = font_family),
+      legend.position = "bottom"
+    )
+
+  if (!is.null(x_limits)) {
+    p <- p + scale_x_continuous(limits = x_limits)
+  }
+
+  if (single_legend_row) {
+    p <- p + guides(color = guide_legend(nrow = 1))
+  }
+
+  ggsave(
+    here("fig", outfile),
+    plot = p,
+    width = width, height = height,
+    device = cairo_pdf
+  )
+}
