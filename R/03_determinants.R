@@ -252,7 +252,7 @@ stargazer_regression(
 )
 
 ## W-opr coefficient plot (using extract_model_coefs utility)
-# Use if to load font regardless of system platform (Mac vs. Window)
+# Use if to load font regardless of system platform (MacOS vs. Windows)
 if (Sys.info()[['sysname']] == "Darwin") {
   # MacOS
   font_add(
@@ -303,6 +303,12 @@ ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
 )
 
 ## W-opr coefficient plot - succinct ver. (reusing coef_plot_data_all)
+sum_terms <- c(
+  "Independent", 
+  "Republican", 
+  "Strong partisan",
+  "Not very strong partisan"
+  )
 coef_plot_data_sum <- coef_plot_data_all %>%
   filter(term %in% sum_terms) %>%
   mutate(term = factor(term, levels = rev(sum_terms)))
@@ -316,7 +322,7 @@ p_filtered <- coef_plot_data_sum %>%
     position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
@@ -325,9 +331,10 @@ p_filtered <- coef_plot_data_sum %>%
 
 ggsave(here("fig", "coefplot_opr_det_star_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3,
+  width = 7.5, height = 4,
   device = cairo_pdf
 )
+
 
 ## Symbolic-Operational---------------------------------------------------------
 lm_lca_inc <- ces_final %>%
@@ -402,7 +409,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
     position = position_dodge(width = 0.6)
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
-  theme_minimal(base_size = 11) +
+  theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom"
@@ -411,7 +418,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
 
 ggsave(here("fig", "coefplot_lca_det_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3,
+  width = 7.5, height = 4,
   device = cairo_pdf
 )
 
