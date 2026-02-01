@@ -116,7 +116,7 @@ p2 <- ggplot(
     midpoint = 30, limits = c(0, 100)
   ) +
   labs(
-    title = "Issue-Level Drivers of Incongruence",
+    title = "Issue-Level Drivers of Within-operational Incongruence",
     subtitle = "Average % holding cross-pressured position (2014-2024)",
     x = NULL,
     y = NULL,
