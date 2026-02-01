@@ -252,10 +252,20 @@ stargazer_regression(
 )
 
 ## W-opr coefficient plot (using extract_model_coefs utility)
-font_add(
-  family = "Times New Roman",
-  regular = "C:/Windows/Fonts/times.ttf"
-)
+# Use if to load font regardless of system platform (Mac vs. Window)
+if (Sys.info()[['sysname']] == "Darwin") {
+  # MacOS
+  font_add(
+    family = "Times New Roman",
+    regular = "/System/Library/Fonts/Supplemental/Times New Roman.ttf"
+  )
+} else if (Sys.info()[['sysname']] == "Windows") {
+  # Windows
+  font_add(
+    family = "Times New Roman",
+    regular = "C:/Windows/Fonts/times.ttf"
+  )
+}
 showtext_auto()
 
 # Extract all coefficients (for reuse with different term filters)
