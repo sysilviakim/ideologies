@@ -89,7 +89,13 @@ crosswalk %>%
 # Export all into a single list ================================================
 ces_data <- ces_list %>%
   keep(~ !grepl("06|08|10|12", .x)) %>%
-  map(~ read_dta(here("data", "raw", .x)))
+  imap(~ {
+    if (.y == "yr2024") {
+      read_dta(here("data", "raw", .x), encoding = "latin1")
+    } else {
+      read_dta(here("data", "raw", .x))
+    }
+  })
 
 # Rename and keep only necessary variables =====================================
 ces_succinct <- ces_data %>%
