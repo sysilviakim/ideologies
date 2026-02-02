@@ -18,7 +18,7 @@ ces_list <- list(
   yr2018 = "cces18_common_vv.dta",
   yr2020 = "CES20_Common_OUTPUT_vv.dta",
   yr2022 = "CCES22_Common_OUTPUT_vv_topost.dta",
-  yr2024 = "CES24_Common.dta"
+  yr2024 = "CCES24_Common_OUTPUT_vv_topost_final.dta"
 )
 
 ## Weight variable names by year (for survey weighting)
