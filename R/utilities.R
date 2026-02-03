@@ -1,4 +1,6 @@
 # Libraries ====================================================================
+library(MASS) ## prevent select conflict
+
 ## Tidyverse
 library(plyr)
 library(tidyverse)
