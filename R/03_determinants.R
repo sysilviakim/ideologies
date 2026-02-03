@@ -315,6 +315,7 @@ ggsave(here("fig", "coefplot_lca_det_sum.pdf"),
   width = 7.5, height = 4,
   device = cairo_pdf
 )
+showtext_auto(FALSE)
 
 # Structural change analysis ===================================================
 ## Helper function to safely call confint

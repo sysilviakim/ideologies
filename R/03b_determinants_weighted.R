@@ -262,6 +262,7 @@ ggsave(here("fig", "coefplot_lca_det_sum_weighted.pdf"),
   width = 7.5, height = 4,
   device = cairo_pdf
 )
+showtext_auto(FALSE)
 
 # Which Issue Drives Republican Incongruence? ==================================
 issues <- c(
