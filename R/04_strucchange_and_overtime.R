@@ -13,6 +13,7 @@ safe_confint <- function(bp) {
 }
 
 # Within-operational ===========================================================
+## Redundant visualization; here just to extract the aggregate data
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +
   scale_y_continuous(limits = c(-0.005, 0.1))
 
