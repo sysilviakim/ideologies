@@ -183,55 +183,6 @@ temp <- ces_final %>%
 
 # What determines incongruence? ================================================
 ## Within-operational ideology--------------------------------------------------
-
-### lz ver. --------------------------------------------------------------------
-lm_opr_inc <- ces_final %>%
-  map(
-    ~ lm(
-      inc_lz ~ pid3 +
-        pid_strength + newsint + gender + age + race + educ + religion +
-        media_tv + media_newspaper + state + income,
-      data = .x
-    )
-  )
-lm_opr_inc %>% map(summary)
-lm_opr_inc <- postprocess_models(lm_opr_inc)
-
-stargazer_regression(
-  lm_opr_inc,
-  dep_var_caption = "Within-Operational Incongruence",
-  outfile = "lm_opr_determinants.tex",
-  include_se = FALSE
-)
-
-## Coefficient plot (using extract_model_coefs utility)
-coef_plot_data <- extract_model_coefs(
-  lm_opr_inc,
-  rename_terms = TRUE,
-  filter_terms = key_terms
-)
-
-p_filtered <- coef_plot_data %>%
-  ggplot(aes(x = estimate, y = term, color = year)) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6)
-  ) +
-  labs(x = "Coefficient Estimate", y = NULL) +
-  theme_minimal(base_size = 11) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
-  )
-
-ggsave(here("fig", "coefplot_opr_determinants.pdf"),
-  plot = p_filtered,
-  width = 7.5, height = 5,
-  device = cairo_pdf
-)
-
-### lzstar ver -----------------------------------------------------------------
 lm_opr_inc_star <- ces_final %>%
   map(
     ~ lm(
@@ -268,41 +219,14 @@ if (Sys.info()[['sysname']] == "Darwin") {
 }
 showtext_auto()
 
-# Extract all coefficients (for reuse with different term filters)
+# Extract all coefficients for succinct coefficient plot
 coef_plot_data_all <- extract_model_coefs(
   lm_opr_inc_star,
   rename_terms = TRUE,
   filter_terms = NULL
 )
 
-# Filter for key_terms
-coef_plot_data <- coef_plot_data_all %>%
-  filter(term %in% key_terms) %>%
-  mutate(term = factor(term, levels = rev(key_terms)))
-
-p_filtered <- coef_plot_data %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6)
-  ) +
-  labs(x = "Coefficient Estimate", y = NULL) +
-  theme_minimal(base_size = 11) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
-  ) +
-  guides(color = guide_legend(nrow = 1))
-
-ggsave(here("fig", "coefplot_opr_determinants_star.pdf"),
-  plot = p_filtered,
-  width = 7.5, height = 6,
-  device = cairo_pdf
-)
-
-## W-opr coefficient plot - succinct ver. (reusing coef_plot_data_all)
+## W-opr coefficient plot - succinct ver.
 sum_terms <- c(
   "Independent", 
   "Republican", 
@@ -357,43 +281,13 @@ stargazer_regression(
   include_se = FALSE
 )
 
-## Sym-opr coefficient plot - full ver. (using extract_model_coefs utility)
-# Extract all coefficients (for reuse with different term filters)
+## Sym-opr coefficient plot - succinct ver.
 coef_plot_data_lca_all <- extract_model_coefs(
   lm_lca_inc,
   rename_terms = TRUE,
   filter_terms = NULL
 )
 
-# Filter for key_terms
-coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
-  filter(term %in% key_terms) %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term, levels = rev(key_terms)))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6)
-  ) +
-  labs(x = "Coefficient Estimate", y = NULL) +
-  theme_minimal(base_size = 11) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
-  ) +
-  guides(color = guide_legend(nrow = 1))
-
-ggsave(here("fig", "coefplot_lca_determinants.pdf"),
-  plot = p_filtered,
-  width = 7.5, height = 6,
-  device = cairo_pdf
-)
-
-## Sym-opr coefficient plot -- succinct ver (reusing coef_plot_data_lca_all)
 coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
   filter(term %in% sum_terms) %>%
   filter(!is.na(term)) %>%
