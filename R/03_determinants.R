@@ -3,9 +3,7 @@ library(strucchange)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
-crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
-  clean_names()
-names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+load(here("data", "tidy", "crosswalk.Rda"))
 
 ## Quickly create pid_strength_full and relevel existing pid_strength
 ces_final <- ces_final %>%
@@ -242,9 +240,10 @@ p_filtered <- coef_plot_data_sum %>%
   ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
-    position = position_dodge(width = 0.6)
+    position = position_dodge(width = 0.6),
+    orientation = "y"
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 15) +
@@ -298,9 +297,10 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
   geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbarh(aes(xmin = conf.low, xmax = conf.high),
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
-    position = position_dodge(width = 0.6)
+    position = position_dodge(width = 0.6),
+    orientation = "y"
   ) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 15) +

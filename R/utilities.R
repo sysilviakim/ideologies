@@ -634,9 +634,10 @@ plot_coefs_single_party <- function(
   ) +
     scale_color_viridis_d(direction = -1, end = 0.85) +
     geom_point(position = position_dodge(width = 0.6)) +
-    geom_errorbarh(
+    geom_errorbar(
       aes(xmin = conf.low, xmax = conf.high),
-      height = 0.2, position = position_dodge(width = 0.6)
+      height = 0.2, position = position_dodge(width = 0.6),
+      orientation = "y"
     ) +
     labs(x = "Coefficient Estimate", y = NULL) +
     theme_minimal(base_size = 11) +

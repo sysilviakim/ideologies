@@ -3,9 +3,7 @@ library(PerFit)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_succinct.Rda"))
-crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
-  clean_names()
-names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+load(here("data", "tidy", "crosswalk.Rda"))
 base_match <- "^health$|^gun$|^immigration$|^abortion$|^environment$"
 
 # Is supporting/opposing this issue
@@ -155,19 +153,6 @@ temp <- ces_irt[-c(1, 2)]
 #   seed = 1234
 # )
 
-## Basic IRT
-fit <- mirt(as.matrix(temp), 1, itemtype = "2PL")
-scores <- fscores(fit, method = "EAP", full.scores.SE = TRUE)
-head(scores)
-
-tif_theta <- testinfo(fit, Theta = scores[, "F1"])
-cor(tif_theta, scores[, "SE_F1"], use = "pairwise.complete.obs")
-
-scores_map <- fscores(fit, method = "MAP", full.scores.SE = TRUE)
-
-## For clean cases, SEs extremely high; not a good measure for consistency
-## Precision ... PerFit's Ht is also undefined
-
 ## No imputation; pairwise
 ## Short test; use lzstar, but also estimate lz for robustness checks
 lz_out <- PerFit.PFS(
@@ -176,10 +161,12 @@ lz_out <- PerFit.PFS(
 )
 save(lz_out, file = here("data", "tidy", "ces_irt_lz.Rda"))
 
+## Compute test information for downstream use
+fit <- mirt(as.matrix(temp), 1, itemtype = "2PL")
+tif_theta <- testinfo(fit, Theta = lz_out[[2]]$Ability)
+
 ces_irt <- bind_cols(
   ces_irt,
-  ## as_tibble(scores) %>% bind_cols(., tibble(tif_theta = tif_theta)),
-  ## as_tibble(scores_map) %>% rename(F1_map = F1, SE_F1_map = SE_F1),
   tibble(
     lz = lz_out[[1]]$PFscores$PFscores,
     lzstar = lz_out[[2]]$PFscores$PFscores,

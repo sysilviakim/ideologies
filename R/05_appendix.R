@@ -4,9 +4,7 @@ library(coda)
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
 load(here("data", "tidy", "ces_succinct.Rda"))
-crosswalk <- read_excel(here("data", "raw", "ces_variables_crosswalk.xlsx")) %>%
-  clean_names()
-names(crosswalk) <- gsub("x", "yr", gsub("_0", "", names(crosswalk)))
+load(here("data", "tidy", "crosswalk.Rda"))
 
 # Partisan share descriptives ==================================================
 ## Setup & Data Prep -----------------------------------------------------------

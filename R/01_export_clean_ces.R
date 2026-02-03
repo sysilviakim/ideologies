@@ -384,3 +384,6 @@ ces_succinct$yr2014 %>%
   map(~ table(.x))
 
 save(ces_succinct, file = here("data", "tidy", "ces_succinct.Rda"))
+
+# Cache processed crosswalk for downstream scripts
+save(crosswalk, file = here("data", "tidy", "crosswalk.Rda"))
