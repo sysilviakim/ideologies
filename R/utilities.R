@@ -491,10 +491,21 @@ postprocess_models <- function(model_list) {
         .$term
       .x
     }) %>%
-    imap(~ list(
-      model = .x,
-      se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
-    ))
+    imap(~ {
+      # svyglm models already have proper variance estimation from survey package
+      # so skip vcovHC for them
+      if (inherits(.x, "svyglm")) {
+        list(
+          model = .x,
+          se_robust = summary(.x)$coefficients[, "Std. Error"]
+        )
+      } else {
+        list(
+          model = .x,
+          se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+        )
+      }
+    })
 }
 
 #' Generate stargazer summary table with common defaults
