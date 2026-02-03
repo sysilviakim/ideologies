@@ -1,6 +1,23 @@
 # run_all.R
 # Master script to run the full analysis pipeline
+# Usage: Rscript run_all.R
 # Don't call library(here) just yet as it'll create package conflicts
+
+# Setup logging
+dir.create("logs", showWarnings = FALSE)
+log_file <- file.path("logs", paste0("run_all_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".log"))
+log_con <- file(log_file, open = "wt")
+sink(log_con, split = TRUE)  # split=TRUE sends output to both console and file
+sink(log_con, type = "message", append = TRUE)
+on.exit({
+  sink(type = "message")
+  sink()
+  close(log_con)
+  message("Log saved to ", log_file)
+}, add = TRUE)
+
+message("Running analysis pipeline...")
+message("Log file: ", log_file)
 
 # Sequential data preparation (scripts 01-02 must run in order)
 source(here::here("R", "01_export_clean_ces.R"))
