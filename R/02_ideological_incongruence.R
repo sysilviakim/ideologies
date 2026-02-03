@@ -401,6 +401,30 @@ pdf(here("fig", "inc_lca_basic_pid3.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
+## Partisan-operational incongruence (pid2 vs operational ideology) ------------
+## For SI appendix: mismatch between partisanship and LCA-derived ideology
+ces_final <- ces_final %>%
+  map(
+    ~ .x %>%
+      mutate(
+        inc_lca_party = case_when(
+          pid2 == "Democrat" & operational_basic == "Conservative" ~ 1,
+          pid2 == "Republican" & operational_basic == "Liberal" ~ 1,
+          pid2 == "Democrat" & operational_basic == "Liberal" ~ 0,
+          pid2 == "Republican" & operational_basic == "Conservative" ~ 0,
+          TRUE ~ NA_real_
+        )
+      )
+  )
+
+p <- overtime_viz(
+  ces_final, "inc_lca_party", "pid2",
+  digits = 2, negative_adjust = TRUE
+)
+pdf(here("fig", "inc_lca_party_pid2.pdf"), width = 7, height = 4)
+print(p)
+dev.off()
+
 # Conditional probabilities ====================================================
 ## Some interesting patterns
 ## Liberal + support repealing the Affordable Care Act

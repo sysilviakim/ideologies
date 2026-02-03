@@ -45,7 +45,6 @@ p_partisan_share <- ggplot(
   theme_bw() +
   theme(text = element_text(family = "serif"), legend.position = "bottom")
 
-print(p_partisan_share)
 ggsave(
   here("fig", "partisan_share_full.pdf"),
   p_partisan_share,
@@ -100,7 +99,6 @@ p_rep_sorting <- ggplot(
     legend.position = "bottom"
   )
 
-print(p_rep_sorting)
 ggsave(
   here("fig", "rep_sorting_full.pdf"), p_rep_sorting,
   width = 6.5, height = 4
@@ -154,7 +152,6 @@ p_dem_sorting <- ggplot(
     legend.position = "bottom"
   )
 
-print(p_dem_sorting)
 ggsave(
   here("fig", "dem_sorting_full.pdf"), p_dem_sorting,
   width = 6.5, height = 4
@@ -370,3 +367,33 @@ final_cor_positive <- cor(
 )
 
 cat("Final Correlation (MLE vs. MCMC): ", round(final_cor_positive, 4))
+
+## MCMC Correlation Plot -------------------------------------------------------
+p_mcmc_cor <- ggplot(
+  mcmc_sample_clean,
+  aes(x = ability_lzstar, y = theta_mcmc_rev)
+) +
+  geom_point(alpha = 0.3, size = 1) +
+  geom_smooth(method = "lm", color = "red", se = FALSE) +
+  annotate(
+    "text",
+    x = min(mcmc_sample_clean$ability_lzstar, na.rm = TRUE) + 0.5,
+    y = max(mcmc_sample_clean$theta_mcmc_rev, na.rm = TRUE) - 0.3,
+    label = paste0("r = ", round(final_cor_positive, 4)),
+    hjust = 0, size = 5, family = "serif"
+  ) +
+  labs(
+    x = "MLE Ability Estimates",
+    y = "MCMC Posterior Means"
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(family = "serif"),
+    panel.grid.minor = element_blank()
+  )
+
+ggsave(
+  here("fig", "mcmc_correlation_plot.pdf"),
+  p_mcmc_cor,
+  width = 6, height = 5
+)

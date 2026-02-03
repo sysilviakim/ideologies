@@ -117,8 +117,8 @@ p2 <- ggplot(
     midpoint = 30, limits = c(0, 100)
   ) +
   labs(
-    title = "Issue-Level Drivers of Within-operational Incongruence",
-    subtitle = "Average % holding cross-pressured position (2014-2024)",
+    # title = "Issue-Level Drivers of Within-operational Incongruence",
+    subtitle = "Among incongruent, % holding cross-pressured position (2014-2024)",
     x = NULL,
     y = NULL,
     fill = "Percent"
@@ -247,7 +247,7 @@ p4 <- ggplot(
   ) +
   labs(
     title = "Issue-Level Drivers of Symbolic-Operational Incongruence",
-    subtitle = "Average % holding cross-pressured position (2014-2024)",
+    subtitle = "Among incongruent, % holding cross-pressured position (2014-2024)",
     x = NULL,
     y = NULL,
     fill = "Percent"
