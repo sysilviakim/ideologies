@@ -27,7 +27,10 @@ message("Log file: ", log_file)
 
 # Sequential data preparation (scripts 01-02 must run in order)
 source(here::here("R", "01_export_clean_ces.R"))
+message("Finished 01_export_clean_ces.R")
+
 source(here::here("R", "02_ideological_incongruence.R"))
+message("Finished 02_ideological_incongruence.R")
 
 # Parallel execution of independent analysis scripts (03-05)
 # These all depend only on ces_final.Rda from script 02
@@ -56,6 +59,7 @@ if (n_cores > 1 && !interactive()) {
     tryCatch(
       {
         source(script)
+        message("Finished ", basename(script))
       },
       error = function(e) {
         message("Error in ", basename(script), ": ", e$message)
@@ -69,6 +73,11 @@ if (n_cores > 1 && !interactive()) {
   # Sequential execution for interactive mode or single core
   message("Running scripts 03-05 sequentially...")
   source(here::here("R", "03_determinants.R"))
+  message("Finished 03_determinants.R")
+
   source(here::here("R", "04_issue_level_incongruence.R"))
+  message("Finished 04_issue_level_incongruence.R")
+
   source(here::here("R", "05_appendix.R"))
+  message("Finished 05_appendix.R")
 }
