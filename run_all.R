@@ -5,16 +5,22 @@
 
 # Setup logging
 dir.create("logs", showWarnings = FALSE)
-log_file <- file.path("logs", paste0("run_all_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".log"))
+log_file <- file.path(
+  "logs",
+  paste0("run_all_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".log")
+)
 log_con <- file(log_file, open = "wt")
-sink(log_con, split = TRUE)  # split=TRUE sends output to both console and file
+sink(log_con, split = TRUE) # split=TRUE sends output to both console and file
 sink(log_con, type = "message", append = TRUE)
-on.exit({
-  sink(type = "message")
-  sink()
-  close(log_con)
-  message("Log saved to ", log_file)
-}, add = TRUE)
+on.exit(
+  {
+    sink(type = "message")
+    sink()
+    close(log_con)
+    message("Log saved to ", log_file)
+  },
+  add = TRUE
+)
 
 message("Running analysis pipeline...")
 message("Log file: ", log_file)
@@ -47,11 +53,14 @@ if (n_cores > 1 && !interactive()) {
   )
 
   parLapply(cl, scripts, function(script) {
-    tryCatch({
-      source(script)
-    }, error = function(e) {
-      message("Error in ", basename(script), ": ", e$message)
-    })
+    tryCatch(
+      {
+        source(script)
+      },
+      error = function(e) {
+        message("Error in ", basename(script), ": ", e$message)
+      }
+    )
   })
 
   stopCluster(cl)

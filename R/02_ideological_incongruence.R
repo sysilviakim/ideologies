@@ -49,7 +49,7 @@ ces_temp <- ces_succinct %>%
           environment_renewable = if_else(
             environment_renewable == "Support", "Dem", "Rep"
           ),
-          ## Strengthen the EPA's enforcement of the Clean Air Act/Clean Water Act
+          ## Strengthen EPA's enforcement of Clean Air Act/Clean Water Act
           environment_clean = if_else(
             environment_clean == "Support", "Dem", "Rep"
           )
@@ -383,14 +383,20 @@ print(p)
 dev.off()
 
 ## Negative lzstar (continuous measure) for SI robustness
-p <- overtime_viz(ces_final, "negative_lzstar", "pid3", y_label = "Incongruence Intensity (-lz*)") +
+p <- overtime_viz(
+  ces_final, "negative_lzstar", "pid3",
+  y_label = "Incongruence Intensity (-lz*)"
+) +
   scale_y_continuous(limits = c(-2, 0))
 pdf(here("fig", "inc_pf_lzstar_negative_pid3.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
 ## Symbolic-operational (pid3 version for main paper)
-p <- overtime_viz(ces_final, "inc_lca_basic", "pid3", digits = 2, negative_adjust = TRUE)
+p <- overtime_viz(
+  ces_final, "inc_lca_basic", "pid3",
+  digits = 2, negative_adjust = TRUE
+)
 pdf(here("fig", "inc_lca_basic_pid3.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
@@ -450,13 +456,27 @@ temp <- ces_final %>%
       pretty_condprob(.x, "gun_ban_rifles", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "gun_concealed_carry", 0, "symbolic", "Conservative")
       pretty_condprob(.x, "immigration_legal", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "abortion_unconditional", 0, "symbolic", "Conservative")
-      ## pretty_condprob(.x, "abortion_insurance", 0, "symbolic", "Conservative")
-      ## pretty_condprob(.x, "abortion_expenditure", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "environment_emissions", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "environment_renewable", 0, "symbolic", "Conservative")
-      pretty_condprob(.x, "environment_clean", 0, "symbolic", "Conservative")
-      ## pretty_condprob(.x, "environment_efficiency", 0, "symbolic", "Conservative")
+      pretty_condprob(
+        .x, "abortion_unconditional", 0, "symbolic", "Conservative"
+      )
+      ## pretty_condprob(
+      ##   .x, "abortion_insurance", 0, "symbolic", "Conservative"
+      ## )
+      ## pretty_condprob(
+      ##   .x, "abortion_expenditure", 0, "symbolic", "Conservative"
+      ## )
+      pretty_condprob(
+        .x, "environment_emissions", 0, "symbolic", "Conservative"
+      )
+      pretty_condprob(
+        .x, "environment_renewable", 0, "symbolic", "Conservative"
+      )
+      pretty_condprob(
+        .x, "environment_clean", 0, "symbolic", "Conservative"
+      )
+      ## pretty_condprob(
+      ##   .x, "environment_efficiency", 0, "symbolic", "Conservative"
+      ## )
       # if (.y != "yr2014") {
       #   pretty_condprob(.x, "minimum_wage", 0, "symbolic", "Conservative")
       # }

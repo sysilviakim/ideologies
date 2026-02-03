@@ -64,7 +64,7 @@ dem_long <- issue_long %>% filter(party == "Democrat")
 p1 <- ggplot(
   issue_long,
   aes(
-    x = year, y = pct, 
+    x = year, y = pct,
     color = issue_label, group = issue_label, shape = issue_label
   )
 ) +
@@ -109,7 +109,8 @@ p2 <- ggplot(
 ) +
   geom_tile(color = "white", linewidth = 0.5) +
   geom_text(
-    aes(label = sprintf("%.0f%%", pct_mean)), size = 4, family = "CM Roman"
+    aes(label = sprintf("%.0f%%", pct_mean)),
+    size = 4, family = "CM Roman"
   ) +
   scale_fill_gradient2(
     low = "white", mid = "lightyellow", high = "darkred",
@@ -204,7 +205,7 @@ p3 <- ggplot(
   labs(
     x = "Year",
     y = paste0(
-      "Among symbolic-operational incongruent,", 
+      "Among symbolic-operational incongruent,",
       "\n% holding cross-pressured position"
     ),
     color = "Issue",
@@ -237,7 +238,8 @@ p4 <- ggplot(
 ) +
   geom_tile(color = "white", linewidth = 0.5) +
   geom_text(
-    aes(label = sprintf("%.0f%%", pct_mean)), size = 4, family = "CM Roman"
+    aes(label = sprintf("%.0f%%", pct_mean)),
+    size = 4, family = "CM Roman"
   ) +
   scale_fill_gradient2(
     low = "white", mid = "lightyellow", high = "darkred",

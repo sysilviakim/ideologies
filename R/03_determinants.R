@@ -203,13 +203,13 @@ stargazer_regression(
 
 ## W-opr coefficient plot (using extract_model_coefs utility)
 # Use if to load font regardless of system platform (MacOS vs. Windows)
-if (Sys.info()[['sysname']] == "Darwin") {
+if (Sys.info()[["sysname"]] == "Darwin") {
   # MacOS
   font_add(
     family = "Times New Roman",
     regular = "/System/Library/Fonts/Supplemental/Times New Roman.ttf"
   )
-} else if (Sys.info()[['sysname']] == "Windows") {
+} else if (Sys.info()[["sysname"]] == "Windows") {
   # Windows
   font_add(
     family = "Times New Roman",
@@ -227,11 +227,11 @@ coef_plot_data_all <- extract_model_coefs(
 
 ## W-opr coefficient plot - succinct ver.
 sum_terms <- c(
-  "Independent", 
-  "Republican", 
+  "Independent",
+  "Republican",
   "Strong partisan",
   "Not very strong partisan"
-  )
+)
 coef_plot_data_sum <- coef_plot_data_all %>%
   filter(term %in% sum_terms) %>%
   mutate(term = factor(term, levels = rev(sum_terms)))

@@ -131,21 +131,36 @@ rename_lmterm <- function(df) {
       term == "inc_lz" ~ "Within-operational incongruence",
       term == "inc_lca_basic" ~ "Symbolic-operational incongruence",
       term == "inc_lca_covariates" ~ "Symbolic-operational incongruence",
-      term == "inc_lzstar:pid3Republican" ~ "Within-operational incongruence x Repulican",
-      term == "inc_lzstar:pid3Democrat" ~ "Within-operational incongruence x Democrat",
-      term == "inc_lzstar:pid3Independent" ~ "Within-operational incongruence x Independent",
-      term == "inc_lz:pid3Republican" ~ "Within-operational incongruence x Repulican",
-      term == "inc_lz:pid3Democrat" ~ "Within-operational incongruence x Democrat",
-      term == "inc_lz:pid3Independent" ~ "Within-operational incongruence x Independent",
-      term == "inc_lca_basic:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
-      term == "inc_lca_basic:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
-      term == "inc_lca_basic:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
-      term == "inc_lca_covariates:pid3Republican" ~ "Symbolic-operational incongruence x Repulican",
-      term == "inc_lca_covariates:pid3Democrat" ~ "Symbolic-operational incongruence x Democrat",
-      term == "inc_lca_covariates:pid3Independent" ~ "Symbolic-operational incongruence x Independent",
-      term == "pid3Republican:inc_lca_basic" ~ "Symbolic-operational incongruence x Repulican",
-      term == "pid3Democrat:inc_lca_basic" ~ "Symbolic-operational incongruence x Democrat",
-      term == "pid3Independent:inc_lca_basic" ~ "Symbolic-operational incongruence x Independent",
+      term == "inc_lzstar:pid3Republican" ~
+        "Within-operational incongruence x Repulican",
+      term == "inc_lzstar:pid3Democrat" ~
+        "Within-operational incongruence x Democrat",
+      term == "inc_lzstar:pid3Independent" ~
+        "Within-operational incongruence x Independent",
+      term == "inc_lz:pid3Republican" ~
+        "Within-operational incongruence x Repulican",
+      term == "inc_lz:pid3Democrat" ~
+        "Within-operational incongruence x Democrat",
+      term == "inc_lz:pid3Independent" ~
+        "Within-operational incongruence x Independent",
+      term == "inc_lca_basic:pid3Republican" ~
+        "Symbolic-operational incongruence x Repulican",
+      term == "inc_lca_basic:pid3Democrat" ~
+        "Symbolic-operational incongruence x Democrat",
+      term == "inc_lca_basic:pid3Independent" ~
+        "Symbolic-operational incongruence x Independent",
+      term == "inc_lca_covariates:pid3Republican" ~
+        "Symbolic-operational incongruence x Repulican",
+      term == "inc_lca_covariates:pid3Democrat" ~
+        "Symbolic-operational incongruence x Democrat",
+      term == "inc_lca_covariates:pid3Independent" ~
+        "Symbolic-operational incongruence x Independent",
+      term == "pid3Republican:inc_lca_basic" ~
+        "Symbolic-operational incongruence x Repulican",
+      term == "pid3Democrat:inc_lca_basic" ~
+        "Symbolic-operational incongruence x Democrat",
+      term == "pid3Independent:inc_lca_basic" ~
+        "Symbolic-operational incongruence x Independent",
       term == "pid3Republican" ~ "Republican",
       term == "pid3Democrat" ~ "Democrat",
       term == "pid3Independent" ~ "Independent",
@@ -175,9 +190,9 @@ rename_lmterm <- function(df) {
       term == "newsintHardly at all" ~ "News interest: hardly at all",
       term == "newsintDon't know" ~ "News interest: don't know",
       term == "media_tvwatched" ~ "Media: TV",
-      term == "media_tvNot" ~ "Did not watch TV in the past 24 hours",
+      term == "media_tvNot" ~ "Did not watch TV past 24 hours",
       term == "media_newspaperread" ~ "Media: Newspaper",
-      term == "media_newspaperNot" ~ "Did not read newspaper in the past 24 hours",
+      term == "media_newspaperNot" ~ "Did not read newspaper past 24 hours",
       term == "income50k to 100k" ~ "Income: 50k to 100k",
       term == "income100k to 150k" ~ "Income: 100k to 150k",
       term == "income150k or more" ~ "Income: 150k or more",
@@ -225,7 +240,12 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     if (grepl("pid", var)) {
       p <- p %>%
         filter(!!as.name(subgroup) != "Independent") %>%
-        mutate(!!as.name(subgroup) := factor(pid3, levels = c("Democrat", "Republican")))
+        mutate(
+          !!as.name(subgroup) := factor(
+            pid3,
+            levels = c("Democrat", "Republican")
+          )
+        )
     }
 
     p <- p %>%
@@ -250,8 +270,10 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     ) +
     geom_errorbar(
       aes(
-        ymin = !!as.name(var) - 1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n)),
-        ymax = !!as.name(var) + 1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n))
+        ymin = !!as.name(var) -
+          1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n)),
+        ymax = !!as.name(var) +
+          1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n))
       ),
       width = 0.2
     ) +
@@ -418,10 +440,11 @@ order_vec <- c(
   "Woman", "Other gender",
   "Age",
   "Black", "Hispanic/Latino", "Asian", "Other race",
-  "No High school", "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
+  "No High school", "High school graduate", "Some college",
+  "2-year", "4-year", "Post-grad",
   "Protestant", "Catholic", "Jewish", "Other religion",
-  "Did not watch TV in the past 24 hours",
-  "Did not read newspaper in the past 24 hours",
+  "Did not watch TV past 24 hours",
+  "Did not read newspaper past 24 hours",
   "Income: 50k to 100k",
   "Income: 100k to 150k",
   "Income: 150k or more",
@@ -492,17 +515,18 @@ postprocess_models <- function(model_list) {
       .x
     }) %>%
     imap(~ {
-      # svyglm models already have proper variance estimation from survey package
-      # so skip vcovHC for them
+      # svyglm models already have proper variance estimation from survey
+      # package so skip vcovHC for them
       if (inherits(.x, "svyglm")) {
         list(
           model = .x,
           se_robust = summary(.x)$coefficients[, "Std. Error"]
         )
       } else {
+        robust_vcov <- vcovHC(.x, type = "HC0")
         list(
           model = .x,
-          se_robust = coeftest(.x, vcov = vcovHC(.x, type = "HC0"))[, "Std. Error"]
+          se_robust = coeftest(.x, vcov = robust_vcov)[, "Std. Error"]
         )
       }
     })
