@@ -8,8 +8,10 @@ load(here("data", "tidy", "crosswalk.Rda"))
 
 # Partisan share descriptives ==================================================
 ## Setup & Data Prep -----------------------------------------------------------
-df_full <- ces_succinct %>%
-  suppressWarnings(bind_rows(.id = "year_label")) %>%
+df_full <- suppressWarnings(
+  ces_succinct %>%
+    bind_rows(.id = "year_label")
+) %>%
   mutate(year = as.numeric(gsub("yr", "", year_label)))
 
 ## 1. Figure A: Partisan Share Over Time (True Composition) --------------------
