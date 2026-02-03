@@ -1,6 +1,4 @@
 # Libraries ====================================================================
-library(MCMCpack)
-
 ## Tidyverse
 library(plyr)
 library(tidyverse)
@@ -9,6 +7,7 @@ library(haven)
 library(forcats)
 
 ## Others
+library(MCMCpack)
 library(janitor)
 library(lmtest)
 library(sandwich)

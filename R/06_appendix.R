@@ -1,4 +1,5 @@
 source(here::here("R", "utilities.R"))
+library(coda)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))
@@ -244,15 +245,17 @@ cor_table_binary %>%
     align = "lcccccccccccccc",
     escape = TRUE
   ) %>%
-  add_header_above(c(
-    " " = 1,
-    "2014" = 2,
-    "2016" = 2,
-    "2018" = 2,
-    "2020" = 2,
-    "2022" = 2,
-    "2024" = 2
-  )) %>%
+  add_header_above(
+    c(
+      " " = 1,
+      "2014" = 2,
+      "2016" = 2,
+      "2018" = 2,
+      "2020" = 2,
+      "2022" = 2,
+      "2024" = 2
+    )
+  ) %>%
   save_kable("tab/corr_overtime.tex")
 
 ## Continuous measure table
@@ -264,15 +267,17 @@ cor_table_continuous %>%
     align = "lcccccccccccccc",
     escape = TRUE
   ) %>%
-  add_header_above(c(
-    " " = 1,
-    "2014" = 2,
-    "2016" = 2,
-    "2018" = 2,
-    "2020" = 2,
-    "2022" = 2,
-    "2024" = 2
-  )) %>%
+  add_header_above(
+    c(
+      " " = 1,
+      "2014" = 2,
+      "2016" = 2,
+      "2018" = 2,
+      "2020" = 2,
+      "2022" = 2,
+      "2024" = 2
+    )
+  ) %>%
   save_kable("tab/corr_overtime_con.tex")
 
 # MCMC =========================================================================
@@ -312,10 +317,9 @@ fit_robust <- MCMCirt1d(
 ## Convergence Diagnostics -----------------------------------------------------
 ### 1. Visual Inspection -------------------------------------------------------
 # Trace plots and density plots for item parameters
-plot(fit_robust)
+# plot(fit_robust)
 summary(fit_robust)
 
-library(coda)
 mcmc_samples <- as.mcmc(fit_robust)
 
 ### 2. Effective Sample Size (ESS) ---------------------------------------------
