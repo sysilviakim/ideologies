@@ -36,7 +36,6 @@ weight_vars <- list(
 crosswalk[complete.cases(crosswalk %>% select(-questions)), ]
 
 ## Some issues to be merged before using complete.cases()
-crosswalk_old <- crosswalk
 crosswalk <- bind_rows(
   crosswalk %>% filter(is.na(merge)),
   crosswalk %>%
