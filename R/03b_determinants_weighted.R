@@ -144,7 +144,7 @@ lm_opr_inc_star <- postprocess_models(lm_opr_inc_star)
 
 stargazer_regression(
   lm_opr_inc_star,
-  dep_var_caption = "Within-Operational Incongruence",
+  dep_var_caption = "Within-operational Incongruence",
   outfile = "lm_opr_determinants_star_weighted.tex",
   include_se = FALSE
 )
@@ -208,7 +208,7 @@ ggsave(
   device = cairo_pdf
 )
 
-## Symbolic-Operational---------------------------------------------------------
+## Symbolic-operational---------------------------------------------------------
 lm_lca_inc <- ces_svy %>%
   map(
     ~ svyglm(
@@ -223,7 +223,7 @@ lm_lca_inc <- postprocess_models(lm_lca_inc)
 
 stargazer_regression(
   lm_lca_inc,
-  dep_var_caption = "Symbolic-Operational Incongruence",
+  dep_var_caption = "Symbolic-operational Incongruence",
   outfile = "lm_lca_determinants_weighted.tex",
   include_se = FALSE
 )
