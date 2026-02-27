@@ -1,5 +1,6 @@
 source(here::here("R", "utilities.R"))
 library(PerFit)
+library(strucchange)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_succinct.Rda"))
@@ -424,6 +425,63 @@ p <- overtime_viz(
 pdf(here("fig", "inc_lca_party_pid2.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
+
+# Structural break analysis ====================================================
+## Within-operational (inc_lzstar) ---------------------------------------------
+p_bp <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0)
+
+### Republicans
+df <- p_bp$data %>%
+  filter(pid2 == "Republican") %>%
+  rename(y = inc_lzstar)
+summary(lm(y ~ year, data = df)) ## Significant at 0.01 level
+set.seed(1234)
+bp <- breakpoints(y ~ 1, data = df, h = 2)
+summary(bp)
+breakdates(bp)
+confint(bp)
+df$year[breakpoints(bp)$breakpoints] ## 2020
+
+### Democrats
+df <- p_bp$data %>%
+  filter(pid2 == "Democrat") %>%
+  rename(y = inc_lzstar)
+summary(lm(y ~ year, data = df))
+set.seed(1234)
+bp <- breakpoints(y ~ 1, data = df, h = 2)
+summary(bp)
+breakdates(bp)
+confint(bp) ## No breakpoints
+
+## Symbolic-operational (inc_lca_basic) ----------------------------------------
+p_bp <- overtime_viz(
+  ces_final, "inc_lca_basic", "pid2",
+  digits = 2, negative_adjust = TRUE
+)
+
+### Republicans
+df <- p_bp$data %>%
+  filter(pid2 == "Republican") %>%
+  rename(y = inc_lca_basic)
+summary(lm(y ~ year, data = df)) ## Significant at 0.1 level
+set.seed(1234)
+bp <- breakpoints(y ~ 1, data = df, h = 2)
+summary(bp)
+breakdates(bp)
+confint(bp)
+df$year[breakpoints(bp)$breakpoints] ## 2016
+
+### Democrats
+df <- p_bp$data %>%
+  filter(pid2 == "Democrat") %>%
+  rename(y = inc_lca_basic)
+summary(lm(y ~ year, data = df)) ## Significant at 0.05 level
+set.seed(1234)
+bp <- breakpoints(y ~ 1, data = df, h = 2)
+summary(bp)
+breakdates(bp)
+confint(bp)
+df$year[breakpoints(bp)$breakpoints] ## 2016
 
 # Conditional probabilities ====================================================
 ## Some interesting patterns
