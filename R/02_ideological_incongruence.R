@@ -103,8 +103,8 @@ ces_temp <- ces_succinct %>%
           environment =
             rowMeans(select(., matches("^environment_")), na.rm = TRUE),
           pure = case_when(
-            rowSums(across(health_repeal_aca:environment_clean)) == 8 ~ 1,
-            rowSums(across(health_repeal_aca:environment_clean)) == 0 ~ -1,
+            rowSums(across(all_of(issue_selected))) == length(issue_selected) ~ 1,
+            rowSums(across(all_of(issue_selected))) == 0 ~ -1,
             TRUE ~ 0
           )
         )
@@ -245,6 +245,7 @@ ces_lca <- ces_final %>%
       mutate(across(health_repeal_aca:state, ~ as.integer(as.numeric(.x))))
   )
 
+set.seed(1234)
 lca_basic <- ces_lca %>%
   map(
     ~ poLCA(
@@ -260,6 +261,7 @@ lca_basic <- ces_lca %>%
     )
   )
 
+set.seed(1234)
 lca_covariates <- ces_lca %>%
   map(
     ~ poLCA(

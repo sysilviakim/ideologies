@@ -287,14 +287,17 @@ issue_labels <- c(
   environment_clean      = "Strengthen Clean Air/Water Act"
 )
 
-condprob <- ces_final %>%
-  map_df(
-    ~ .x %>%
-      filter(pid3 == "Republican", inc_lzstar == 1) %>%
-      summarise(across(all_of(issues), ~ mean(.x == 1, na.rm = TRUE))),
-    .id = "year"
-  ) %>%
-  mutate(across(-year, ~ round(.x * 100, 1)))
+condprob <- imap_dfr(
+  ces_svy,
+  ~ {
+    svy_sub <- subset(.x, pid3 == "Republican" & inc_lzstar == 1)
+    coef(svymean(reformulate(issues), design = svy_sub, na.rm = TRUE)) %>%
+      `*`(100) %>%
+      round(1) %>%
+      as_tibble_row()
+  },
+  .id = "year"
+)
 
 
 condprob <- condprob %>%
@@ -382,6 +385,7 @@ breakdates(bp) # estimated break locations (by index)
 safe_confint(bp)
 df$year[breakpoints(bp)$breakpoints]
 ## 2020 for Republicans
+sctest(y ~ 1, data = df, type = "expF") # p-value for Table tab:weighted_breakpoint
 
 ### Democrats
 df <- p$data %>%
@@ -395,6 +399,7 @@ summary(bp)
 breakdates(bp)
 safe_confint(bp)
 ## No breakpoints
+sctest(y ~ 1, data = df, type = "expF") # p-value for Table tab:weighted_breakpoint
 
 ## Symbolic-operational --------------------------------------------------------
 p <- overtime_viz(
@@ -415,6 +420,7 @@ breakdates(bp)
 safe_confint(bp)
 df$year[breakpoints(bp)$breakpoints]
 ## 2016
+sctest(y ~ 1, data = df, type = "expF") # p-value for Table tab:weighted_breakpoint
 
 ### Democrats
 df <- p$data %>%
@@ -429,3 +435,4 @@ breakdates(bp)
 safe_confint(bp)
 df$year[breakpoints(bp)$breakpoints]
 ## 2016
+sctest(y ~ 1, data = df, type = "expF") # p-value for Table tab:weighted_breakpoint
