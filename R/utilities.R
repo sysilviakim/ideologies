@@ -271,9 +271,9 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     geom_errorbar(
       aes(
         ymin = !!as.name(var) -
-          1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n)),
+          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n),
         ymax = !!as.name(var) +
-          1.96 * (sd(!!as.name(var), na.rm = TRUE) / sqrt(n))
+          1.96 * sqrt(!!as.name(var) * (1 - !!as.name(var)) / n)
       ),
       width = 0.2
     ) +
