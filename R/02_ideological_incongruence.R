@@ -441,8 +441,10 @@ set.seed(1234)
 bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
-confint(bp)
-df$year[breakpoints(bp)$breakpoints] ## 2020
+if (!all(is.na(breakpoints(bp)$breakpoints))) {
+  confint(bp)
+  df$year[breakpoints(bp)$breakpoints] ## 2020
+}
 
 ### Democrats
 df <- p_bp$data %>%
@@ -453,7 +455,10 @@ set.seed(1234)
 bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
-confint(bp) ## No breakpoints
+if (!all(is.na(breakpoints(bp)$breakpoints))) { ## No breakpoints
+  confint(bp)
+  df$year[breakpoints(bp)$breakpoints]
+}
 
 ## Symbolic-operational (inc_lca_basic) ----------------------------------------
 p_bp <- overtime_viz(
@@ -470,8 +475,10 @@ set.seed(1234)
 bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
-confint(bp)
-df$year[breakpoints(bp)$breakpoints] ## 2016
+if (!all(is.na(breakpoints(bp)$breakpoints))) {
+  confint(bp)
+  df$year[breakpoints(bp)$breakpoints] ## 2016
+}
 
 ### Democrats
 df <- p_bp$data %>%
@@ -482,8 +489,10 @@ set.seed(1234)
 bp <- breakpoints(y ~ 1, data = df, h = 2)
 summary(bp)
 breakdates(bp)
-confint(bp)
-df$year[breakpoints(bp)$breakpoints] ## 2016
+if (!all(is.na(breakpoints(bp)$breakpoints))) {
+  confint(bp)
+  df$year[breakpoints(bp)$breakpoints] ## 2016
+}
 
 # Conditional probabilities ====================================================
 ## Some interesting patterns
