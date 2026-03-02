@@ -21,6 +21,10 @@ library(poLCA)
 library(showtext)
 library(kableExtra)
 library(xtable)
+library(PerFit)
+library(strucchange)
+library(survey)
+library(coda)
 
 ## Non-CRAN
 library(Kmisc)

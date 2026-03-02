@@ -1,6 +1,4 @@
 source(here::here("R", "utilities.R"))
-library(survey)
-library(strucchange)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_final.Rda"))

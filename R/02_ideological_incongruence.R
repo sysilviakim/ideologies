@@ -1,6 +1,4 @@
 source(here::here("R", "utilities.R"))
-library(PerFit)
-library(strucchange)
 
 # Setup ========================================================================
 load(here("data", "tidy", "ces_succinct.Rda"))
