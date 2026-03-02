@@ -6,7 +6,6 @@ library(plyr)
 library(tidyverse)
 library(readxl)
 library(haven)
-library(forcats)
 
 ## Others
 library(MCMCpack)
@@ -204,7 +203,7 @@ rename_lmterm <- function(df) {
 
 ## Over-time plot wrapper
 overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
-                         nudge_y = -0.02, digits = NULL,
+                         nudge_y = 0.004, digits = NULL,
                          negative_adjust = FALSE, y_label = "Proportion") {
   if (grepl("_v2", var)) {
     ## Don't plot 2014 but keep it in the x-axis
@@ -261,13 +260,6 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
   p <- p +
     geom_line() +
     geom_point() +
-    ## geom_smooth with lighter color
-    geom_smooth(
-      method = "lm",
-      color = "gray",
-      fill = "lightgray",
-      linetype = "dashed"
-    ) +
     geom_errorbar(
       aes(
         ymin = !!as.name(var) -
@@ -283,15 +275,12 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
     ) +
     geom_text(
       aes(label = formatC(!!as.name(var), 3, format = "f")),
-      # hjust = 0,
-      vjust = 0,
-      # nudge_x = 0.1,
+      vjust = -0.3,
       nudge_y = nudge_y,
       family = "CM Roman",
       show.legend = FALSE
     ) +
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
-    theme_bw() +
     theme_minimal() +
     scale_x_continuous(
       limits = range(analysis_years), breaks = analysis_years
