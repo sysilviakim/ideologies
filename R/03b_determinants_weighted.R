@@ -276,7 +276,7 @@ issues <- c(
   "environment_clean"
 )
 
-issue_labels <- c(
+issue_labels_verbose <- c(
   health_repeal_aca      = "Repeal ACA",
   gun_ban_rifles         = "Ban assault rifles",
   gun_concealed_carry    = "Easier concealed-carry permits",
@@ -303,7 +303,7 @@ condprob <- imap_dfr(
 condprob <- condprob %>%
   mutate(year = gsub("yr", "", year)) %>%
   pivot_longer(-year, names_to = "issue", values_to = "prob") %>%
-  mutate(issue = issue_labels[issue])
+  mutate(issue = issue_labels_verbose[issue])
 
 condprob <- condprob %>%
   pivot_wider(names_from = year, values_from = prob) %>%
@@ -329,7 +329,7 @@ fmt_num_col <- function(col) {
   cmp_vals <- if (prop) 100 * col else col # what we compare
   out <- sprintf("%.1f", shown_vals) # one decimal place
   out[cmp_vals > thresh_pct] <-
-    sprintf("\\alert{%s}", out[cmp_vals > thresh_pct])
+    sprintf("\\textbf{%s}", out[cmp_vals > thresh_pct])
   out
 }
 
@@ -352,21 +352,11 @@ print(
   include.rownames = FALSE,
   floating = FALSE,
   booktabs = TRUE,
-  sanitize.text.function = identity, # keep \alert{}
+  sanitize.text.function = identity, # keep \textbf{}
   file = here("tab", "cond_rep_inc_issue_weighted.tex")
 )
 
 # Structural change analysis ===================================================
-## Helper function to safely call confint
-safe_confint <- function(bp) {
-  bps <- breakpoints(bp)$breakpoints
-  if (length(bps) > 0 && !all(is.na(bps))) {
-    confint(bp)
-  } else {
-    message("No breakpoints found")
-  }
-}
-
 ## Within-operational ----------------------------------------------------------
 ### Redundant visualization; here just to extract the aggregate data
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +

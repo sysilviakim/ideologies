@@ -373,15 +373,15 @@ ces_final %>%
 
 # Over-time trends =============================================================
 ## Within operational ideology (pid3 versions for main paper and SI)
-p <- overtime_viz(ces_final, "inc_lz", "pid3", nudge_y = 0) +
+p <- overtime_viz(ces_final, "inc_lz", "pid3", nudge_y = 0.004) +
   scale_y_continuous(limits = c(0, 0.015))
 pdf(here("fig", "inc_pf_lz_pid3.pdf"), width = 7, height = 4)
 print(p)
 dev.off()
 
-p <- overtime_viz(ces_final, "inc_lzstar", "pid3", nudge_y = 0) +
+p <- overtime_viz(ces_final, "inc_lzstar", "pid3", nudge_y = 0.004) +
   scale_y_continuous(limits = c(-0.005, 0.1))
-pdf(here("fig", "inc_pf_lzstar_pid3.pdf"), width = 7, height = 4)
+pdf(here("fig", "inc_pf_lzstar_pid3.pdf"), width = 5.5, height = 3.2)
 print(p)
 dev.off()
 
@@ -400,7 +400,7 @@ p <- overtime_viz(
   ces_final, "inc_lca_basic", "pid3",
   digits = 2, negative_adjust = TRUE
 )
-pdf(here("fig", "inc_lca_basic_pid3.pdf"), width = 7, height = 4)
+pdf(here("fig", "inc_lca_basic_pid3.pdf"), width = 5.5, height = 3.2)
 print(p)
 dev.off()
 
@@ -430,7 +430,7 @@ dev.off()
 
 # Structural break analysis ====================================================
 ## Within-operational (inc_lzstar) ---------------------------------------------
-p_bp <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0)
+p_bp <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0.004)
 
 ### Republicans
 df <- p_bp$data %>%

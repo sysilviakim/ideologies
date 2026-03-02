@@ -239,23 +239,27 @@ coef_plot_data_sum <- coef_plot_data_all %>%
 p_filtered <- coef_plot_data_sum %>%
   ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
+  geom_vline(xintercept = 0, linetype = "dotted", color = "black", linewidth = 1) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
     position = position_dodge(width = 0.6),
     orientation = "y"
   ) +
+  scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
+    legend.position = "bottom",
+    panel.grid.major = element_line(linetype = "dotted"),
+    panel.grid.minor = element_line(linetype = "dotted")
   ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_opr_det_star_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 4,
+  width = 7.5, height = 3.5,
   device = cairo_pdf
 )
 
@@ -296,38 +300,32 @@ coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
 p_filtered <- coef_plot_data_filtered_clean %>%
   ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
   scale_color_viridis_d(direction = -1, end = 0.85) +
+  geom_vline(xintercept = 0, linetype = "dotted", color = "black", linewidth = 1) +
   geom_point(position = position_dodge(width = 0.6)) +
   geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
     height = 0.2,
     position = position_dodge(width = 0.6),
     orientation = "y"
   ) +
+  scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
   labs(x = "Coefficient Estimate", y = NULL) +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
+    legend.position = "bottom",
+    panel.grid.major = element_line(linetype = "dotted"),
+    panel.grid.minor = element_line(linetype = "dotted")
   ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(here("fig", "coefplot_lca_det_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 4,
+  width = 7.5, height = 3.5,
   device = cairo_pdf
 )
 showtext_auto(FALSE)
 
 # Structural change analysis ===================================================
-## Helper function to safely call confint
-safe_confint <- function(bp) {
-  bps <- breakpoints(bp)$breakpoints
-  if (length(bps) > 0 && !all(is.na(bps))) {
-    confint(bp)
-  } else {
-    message("No breakpoints found")
-  }
-}
-
 ## Within-operational ----------------------------------------------------------
 ### Redundant visualization; here just to extract the aggregate data
 p <- overtime_viz(ces_final, "inc_lzstar", "pid2", nudge_y = 0) +

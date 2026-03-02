@@ -215,7 +215,7 @@ build_cor_table <- function(cor_func) {
         levels = c("All", "Democrat", "Republican", "Independent")
       )
     ) %>%
-    mutate(across(where(is.numeric), round, 3))
+    mutate(across(where(is.numeric), \(x) round(x, 3)))
 
   cor_n_table <- cor_n_table %>%
     select(
@@ -399,3 +399,173 @@ ggsave(
   p_mcmc_cor,
   width = 6, height = 5
 )
+
+# LCA Class Selection ===========================================================
+## Fit K = 1..4 class models per year; compare BIC and AIC to justify K = 2.
+## ces_lca already has the +1 encoding and na.omit applied by 02_ideological.R
+load(here("data", "tidy", "ces_lca.Rda"))
+
+lca_fit_stats <- imap_dfr(
+  ces_lca,
+  ~ {
+    df <- .x
+    year_label <- .y
+    map_dfr(
+      1:4,
+      function(k) {
+        set.seed(20140101)
+        ## ces_lca is stored 0/1; poLCA requires 1/2 encoding
+        fit <- poLCA(
+          cbind(
+            health_repeal_aca, gun_ban_rifles,
+            gun_concealed_carry, immigration_legal,
+            abortion_unconditional,
+            environment_emissions, environment_renewable,
+            environment_clean
+          ) ~ 1,
+          data = df %>% mutate(across(all_of(issue_selected), ~ .x + 1L)),
+          nclass = k,
+          verbose = FALSE
+        )
+        tibble(
+          year  = gsub("yr", "", year_label),
+          nclass = k,
+          aic   = fit$aic,
+          bic   = fit$bic,
+          llik  = fit$llik,
+          npar  = fit$npar
+        )
+      }
+    )
+  }
+)
+
+## Wide tables: rows = years, cols = K
+lca_bic_wide <- lca_fit_stats %>%
+  select(year, nclass, bic) %>%
+  pivot_wider(names_from = nclass, values_from = bic, names_prefix = "K=") %>%
+  arrange(year)
+
+lca_aic_wide <- lca_fit_stats %>%
+  select(year, nclass, aic) %>%
+  pivot_wider(names_from = nclass, values_from = aic, names_prefix = "K=") %>%
+  arrange(year)
+
+message("BIC by year and number of classes:")
+print(lca_bic_wide)
+
+message("AIC by year and number of classes:")
+print(lca_aic_wide)
+
+## BIC-preferred K per year
+lca_preferred <- lca_fit_stats %>%
+  group_by(year) %>%
+  slice_min(bic, n = 1) %>%
+  select(year, nclass, bic)
+
+message("BIC-preferred K per year:")
+print(lca_preferred)
+
+## Export BIC table for SI
+lca_bic_mat <- lca_bic_wide %>%
+  column_to_rownames("year") %>%
+  as.matrix() %>%
+  round(0)
+
+stargazer_summary(lca_bic_mat, "lca_class_selection_bic.tex", digits = 0)
+
+# Logit Robustness Check =======================================================
+## OLS (LPM) estimates may predict outside [0,1] when outcome prevalence is
+## low (1.8%--8.2% for within-operational incongruence). We replicate both
+## determinants analyses using logit to confirm substantive conclusions hold.
+
+logit_opr_inc <- ces_final %>%
+  map(
+    ~ glm(
+      inc_lzstar ~ pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data   = .x,
+      family = binomial("logit")
+    )
+  )
+logit_opr_inc <- postprocess_models(logit_opr_inc)
+
+stargazer_regression(
+  logit_opr_inc,
+  dep_var_caption = "Within-operational Incongruence",
+  outfile         = "logit_opr_determinants.tex",
+  include_se      = FALSE
+)
+
+logit_lca_inc <- ces_final %>%
+  map(
+    ~ glm(
+      inc_lca_basic ~ pid3 +
+        pid_strength + newsint + gender + age + race + educ + religion +
+        media_tv + media_newspaper + state + income,
+      data   = .x,
+      family = binomial("logit")
+    )
+  )
+logit_lca_inc <- postprocess_models(logit_lca_inc)
+
+stargazer_regression(
+  logit_lca_inc,
+  dep_var_caption = "Symbolic-operational Incongruence",
+  outfile         = "logit_lca_determinants.tex",
+  include_se      = FALSE
+)
+
+# Symbolic Moderate Exclusion ==================================================
+## Symbolic-operational incongruence is undefined for respondents who select
+## "Moderate" or "Middle of the road" on the 7-point ideology scale. This
+## section reports what fraction of each party-wave falls into that excluded
+## category, so readers can assess whether changes in moderate share confound
+## the observed decline in symbolic-operational incongruence over time.
+
+moderate_pct <- bind_rows(
+  # Overall row (all respondents with non-missing ideo7)
+  df_full %>%
+    filter(!is.na(ideo7)) %>%
+    mutate(is_moderate = grepl("Moderate|Middle", ideo7)) %>%
+    group_by(year) %>%
+    summarise(
+      party = "All",
+      pct   = mean(is_moderate) * 100,
+      n     = n(),
+      .groups = "drop"
+    ),
+  # By pid3
+  df_full %>%
+    filter(!is.na(ideo7), !is.na(pid3)) %>%
+    mutate(is_moderate = grepl("Moderate|Middle", ideo7)) %>%
+    group_by(year, pid3) %>%
+    summarise(
+      pct  = mean(is_moderate) * 100,
+      n    = n(),
+      .groups = "drop"
+    ) %>%
+    rename(party = pid3)
+) %>%
+  mutate(
+    party = factor(party,
+      levels = c("All", "Democrat", "Republican", "Independent"))
+  ) %>%
+  arrange(year, party)
+
+## Wide format: rows = year, columns = party group
+moderate_pct_wide <- moderate_pct %>%
+  select(year, party, pct) %>%
+  pivot_wider(names_from = party, values_from = pct) %>%
+  mutate(across(where(is.numeric), \(x) round(x, 1)))
+
+moderate_pct_wide %>%
+  kbl(
+    format   = "latex",
+    booktabs = TRUE,
+    align    = "lcccc",
+    col.names = c("Year", "All", "Democrat", "Republican", "Independent"),
+    escape   = TRUE
+  ) %>%
+  save_kable(here("tab", "moderate_exclusion.tex"))

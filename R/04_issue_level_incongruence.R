@@ -73,7 +73,7 @@ p1 <- ggplot(
   facet_wrap(~party) +
   scale_x_continuous(breaks = analysis_years) +
   scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
-  scale_color_brewer(palette = "Dark2") +
+  scale_color_viridis_d(option = "D", end = 0.9) +
   scale_shape_manual(values = issue_shapes) +
   labs(
     # title = "Which Issues Drive Incongruence?",
@@ -93,7 +93,7 @@ p1 <- ggplot(
 
 pdf(
   file = here("fig", "issue_inc_lzstar_over_time.pdf"),
-  width = 7.9, height = 5
+  width = 6, height = 3.8
 )
 print(Kmisc::pdf_default(p1) + theme(legend.position = "bottom"))
 dev.off()
@@ -112,10 +112,7 @@ p2 <- ggplot(
     aes(label = sprintf("%.0f%%", pct_mean)),
     size = 4, family = "CM Roman"
   ) +
-  scale_fill_gradient2(
-    low = "white", mid = "lightyellow", high = "darkred",
-    midpoint = 30, limits = c(0, 100)
-  ) +
+  scale_fill_viridis_c(limits = c(0, 100)) +
   labs(
     # title = "Issue-Level Drivers of Within-operational Incongruence",
     # subtitle = "Among incongruent, % holding cross-pressured position (2014-2024)",
@@ -200,7 +197,7 @@ p3 <- ggplot(
   facet_wrap(~symbolic) +
   scale_x_continuous(breaks = analysis_years) +
   scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
-  scale_color_brewer(palette = "Dark2") +
+  scale_color_viridis_d(option = "D", end = 0.9) +
   scale_shape_manual(values = issue_shapes) +
   labs(
     x = "Year",
@@ -222,7 +219,7 @@ p3 <- ggplot(
 
 pdf(
   file = here("fig", "issue_inc_lca_over_time.pdf"),
-  width = 7.9, height = 5
+  width = 6, height = 3.8
 )
 print(Kmisc::pdf_default(p3) + theme(legend.position = "bottom"))
 dev.off()
@@ -241,10 +238,7 @@ p4 <- ggplot(
     aes(label = sprintf("%.0f%%", pct_mean)),
     size = 4, family = "CM Roman"
   ) +
-  scale_fill_gradient2(
-    low = "white", mid = "lightyellow", high = "darkred",
-    midpoint = 30, limits = c(0, 100)
-  ) +
+  scale_fill_viridis_c(limits = c(0, 100)) +
   labs(
     # title = "Issue-Level Drivers of Symbolic-Operational Incongruence",
     # subtitle = 

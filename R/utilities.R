@@ -17,9 +17,6 @@ library(stargazer)
 library(here)
 library(assertthat)
 library(mirt)
-library(hIRT) 
-## https://cran.r-project.org/web/packages/hIRT/index.html
-## devtools::install_github("xiangzhou09/hIRT")
 library(poLCA)
 library(showtext)
 library(kableExtra)
@@ -29,7 +26,7 @@ library(xtable)
 library(Kmisc)
 
 # Custom settings ==============================================================
-font_family <- "Times New Roman"
+here <- here::here
 
 pid3_color <- c(
   "Democrat" = "#67a9cf",
@@ -70,55 +67,6 @@ issue_labels <- c(
 )
 
 analysis_years <- seq(2014, 2024, 2)
-
-key_terms <- c(
-  # incongruence
-  "Within-operational incongruence",
-  "Symbolic-operational incongruence",
-  # Partisanship
-  "Democrat", "Republican", "Independent",
-  "Leaning partisan", "Not very strong partisan", "Strong partisan",
-
-  # News interest
-  "News interest: some of the time",
-  "News interest: only now and then",
-  "News interest: hardly at all",
-  "News interest: don't know",
-
-  # Gender
-  "Woman", "Other gender",
-
-  # Age
-  "Age",
-
-  # Race
-  "Black", "Hispanic/Latino", "Asian", "Other race",
-
-  # Education
-  "High school graduate", "Some college", "2-year", "4-year", "Post-grad",
-
-  # Religion
-  "Catholic", "Jewish", "Other religion",
-
-  # Media use
-  "Did not watch TV in the past 24 hours",
-  "Did not read newspaper in the past 24 hours",
-
-  # Income
-  "Income: 50k to 100k",
-  "Income: 100k to 150k",
-  "Income: 150k or more",
-  "Income: Prefer not to say"
-)
-
-sum_terms <- c(
-  # incongruence
-  "Within-operational incongruence",
-  "Symbolic-operational incongruence",
-  # Partisanship
-  "Democrat", "Republican", "Independent",
-  "Leaning partisan", "Not very strong partisan", "Strong partisan"
-)
 
 # Custom functions =============================================================
 ## Coefficient renaming
@@ -359,6 +307,18 @@ order_vec <- c(
   "Income: 150k or more",
   "Income: Prefer not to say"
 )
+
+#' Safely call confint on a breakpoints object; no-op if no breaks found
+#'
+#' @param bp A breakpoints object from strucchange::breakpoints()
+safe_confint <- function(bp) {
+  bps <- breakpoints(bp)$breakpoints
+  if (length(bps) > 0 && !all(is.na(bps))) {
+    confint(bp)
+  } else {
+    message("No breakpoints found")
+  }
+}
 
 #' Extract coefficient estimates with confidence intervals from model list
 #'
