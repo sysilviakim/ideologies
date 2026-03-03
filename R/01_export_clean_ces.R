@@ -371,10 +371,13 @@ ces_succinct <- ces_succinct %>%
         ## Directly using haven::labelled
         state = as_factor(state)
       ) %>%
-      ## Convert any remaining haven_labelled columns (e.g. votereg,
-      ## participation_turnout_past) so bind_rows() never sees conflicting
-      ## value-label dictionaries across years.
-      mutate(across(where(haven::is.labelled), as_factor))
+      ## Strip haven label metadata from any remaining labelled columns
+      ## (e.g. votereg, participation_turnout_past, birthyr) so bind_rows()
+      ## never sees conflicting value-label dictionaries across years.
+      ## zap_labels keeps the underlying type (dbl/int) rather than forcing
+      ## a factor, which would conflict with years where the column is plain
+      ## numeric.
+      mutate(across(where(haven::is.labelled), haven::zap_labels))
   ) %>%
   ## Drop unused factor levels
   map(droplevels)
