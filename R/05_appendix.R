@@ -568,3 +568,92 @@ moderate_pct_wide %>%
     escape   = TRUE
   ) %>%
   save_kable(here("tab", "moderate_exclusion.tex"))
+
+# Overlap Between Incongruence Types (Democrats and Republicans) ===============
+## Cross-tabulate within-operational (inc_lzstar) and symbolic-operational
+## (inc_lca_basic) incongruence within each party to assess whether the two
+## trends reflect the same individuals or distinct subgroups.
+## Symbolic moderates are excluded from inc_lca_basic by design; only
+## partisans with non-missing values on both measures are included.
+
+overlap_colors <- c(
+  "Both"                      = "#1B9E77",
+  "Within-operational only"   = "#7570B3",
+  "Symbolic-operational only" = "#E6AB02"
+)
+
+partisan_overlap_long <- ces_final %>%
+  imap_dfr(~ {
+    .x %>%
+      filter(
+        pid3 %in% c("Democrat", "Republican"),
+        !is.na(inc_lzstar),
+        !is.na(inc_lca_basic)
+      ) %>%
+      mutate(
+        overlap_type = case_when(
+          inc_lzstar == 1 & inc_lca_basic == 1 ~ "Both",
+          inc_lzstar == 1 & inc_lca_basic == 0 ~ "Within-operational only",
+          inc_lzstar == 0 & inc_lca_basic == 1 ~ "Symbolic-operational only",
+          TRUE ~ "Neither"
+        )
+      ) %>%
+      count(pid3, overlap_type) %>%
+      group_by(pid3) %>%
+      mutate(
+        share = n / sum(n),
+        se    = sqrt((share * (1 - share)) / n),
+        lower = share - 1.96 * se,
+        upper = share + 1.96 * se,
+        year  = as.numeric(gsub("yr", "", .y))
+      ) %>%
+      ungroup()
+  })
+
+## Figure: faceted by party; excludes "Neither" for legibility
+p_partisan_overlap <- partisan_overlap_long %>%
+  filter(overlap_type != "Neither") %>%
+  mutate(
+    overlap_type = factor(
+      overlap_type,
+      levels = c(
+        "Both",
+        "Within-operational only",
+        "Symbolic-operational only"
+      )
+    ),
+    pid3 = factor(pid3, levels = c("Democrat", "Republican"))
+  ) %>%
+  ggplot(aes(
+    x = year, y = share,
+    color = overlap_type, group = overlap_type, shape = overlap_type
+  )) +
+  geom_line() +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2) +
+  geom_text_repel(
+    aes(label = scales::percent(share, accuracy = 0.1)),
+    size = 3, show.legend = FALSE, family = "serif",
+    direction = "y", nudge_y = 0.01,
+    min.segment.length = Inf, seed = 42
+  ) +
+  scale_color_manual(values = overlap_colors) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 0.45)
+  ) +
+  scale_x_continuous(breaks = analysis_years) +
+  facet_wrap(~ pid3) +
+  labs(
+    x = "Year",
+    y = "Proportion (within party)",
+    color = NULL, shape = NULL
+  ) +
+  theme_bw() +
+  theme(text = element_text(family = "serif"), legend.position = "bottom")
+
+ggsave(
+  here("fig", "partisan_both_incongruence.pdf"),
+  p_partisan_overlap,
+  width = 9, height = 4
+)

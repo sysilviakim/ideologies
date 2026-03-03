@@ -25,6 +25,7 @@ library(PerFit)
 library(strucchange)
 library(survey)
 library(coda)
+library(ggrepel)
 
 ## Non-CRAN
 library(Kmisc)
@@ -192,7 +193,7 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         filter(!!as.name(subgroup) != "Independent") %>%
         mutate(
           !!as.name(subgroup) := factor(
-            pid3,
+            !!as.name(subgroup),
             levels = c("Democrat", "Republican")
           )
         )
