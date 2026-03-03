@@ -399,7 +399,7 @@ ggsave(
   width = 6, height = 5
 )
 
-# LCA Class Selection ===========================================================
+# LCA Class Selection ==========================================================
 ## Fit K = 1..4 class models per year; compare BIC and AIC to justify K = 2.
 ## ces_lca already has the +1 encoding and na.omit applied by 02_ideological.R
 load(here("data", "tidy", "ces_lca.Rda"))

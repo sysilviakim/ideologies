@@ -114,11 +114,9 @@ ces_temp %>% map(~ table(.x$pure))
 
 # IRT ==========================================================================
 ces_irt <- ces_temp %>%
+  map(~ .x %>% select(ID, matches(paste0(issue_selected, collapse = "|")))) %>%
   bind_rows(.id = "year") %>%
-  select(
-    ID, year,
-    matches(paste0(issue_selected, collapse = "|"))
-  )
+  select(ID, year, matches(paste0(issue_selected, collapse = "|")))
 
 temp <- ces_irt[-c(1, 2)]
 
