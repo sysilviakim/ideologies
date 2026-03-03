@@ -246,7 +246,7 @@ p_filtered <- coef_plot_data_sum %>%
     orientation = "y"
   ) +
   scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
-  labs(x = "Coefficient Estimate", y = NULL) +
+  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -256,7 +256,8 @@ p_filtered <- coef_plot_data_sum %>%
   ) +
   guides(color = guide_legend(nrow = 1))
 
-ggsave(here("fig", "coefplot_opr_det_star_sum.pdf"),
+ggsave(
+  here("fig", "coefplot_opr_det_star_sum.pdf"),
   plot = p_filtered,
   width = 7.5, height = 3.5,
   device = cairo_pdf
@@ -307,7 +308,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
     orientation = "y"
   ) +
   scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
-  labs(x = "Coefficient Estimate", y = NULL) +
+  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -317,7 +318,8 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ) +
   guides(color = guide_legend(nrow = 1))
 
-ggsave(here("fig", "coefplot_lca_det_sum.pdf"),
+ggsave(
+  here("fig", "coefplot_lca_det_sum.pdf"),
   plot = p_filtered,
   width = 7.5, height = 3.5,
   device = cairo_pdf

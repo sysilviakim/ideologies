@@ -191,7 +191,7 @@ p_filtered <- coef_plot_data_sum %>%
     position = position_dodge(width = 0.6),
     orientation = "y"
   ) +
-  labs(x = "Coefficient Estimate", y = NULL) +
+  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
@@ -247,7 +247,7 @@ p_filtered <- coef_plot_data_filtered_clean %>%
     position = position_dodge(width = 0.6),
     orientation = "y"
   ) +
-  labs(x = "Coefficient Estimate", y = NULL) +
+  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
   theme_minimal(base_size = 15) +
   theme(
     text = element_text(family = "Times New Roman"),
