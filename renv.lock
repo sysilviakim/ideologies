@@ -105,8 +105,8 @@
       "Package": "Kmisc",
       "Version": "0.2.0",
       "Source": "GitHub",
-      "Remotes": "lmullen/genderdata",
       "RemoteType": "github",
+      "Remotes": "lmullen/genderdata",
       "RemoteHost": "api.github.com",
       "RemoteRepo": "Kmisc",
       "RemoteUsername": "sysilviakim",
@@ -328,20 +328,6 @@
       ],
       "Hash": "180d6ae1fc15b124e1ea2ea95555d385"
     },
-    "Rdpack": {
-      "Package": "Rdpack",
-      "Version": "2.6.5",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "methods",
-        "rbibutils",
-        "tools",
-        "utils"
-      ],
-      "Hash": "6cc5bb50a109dc77442c9fa4637c2588"
-    },
     "Rttf2pt1": {
       "Package": "Rttf2pt1",
       "Version": "1.3.14",
@@ -401,18 +387,6 @@
         "utils"
       ],
       "Hash": "e78499cbcbbca98200254bd171379165"
-    },
-    "TH.data": {
-      "Package": "TH.data",
-      "Version": "1.1-5",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "MASS",
-        "R",
-        "survival"
-      ],
-      "Hash": "1f153bc3354c2bfce33d4807574ce4c4"
     },
     "admisc": {
       "Package": "admisc",
@@ -793,19 +767,6 @@
       ],
       "Hash": "df99cd4333ce592df5173d6ad39b5c14"
     },
-    "datawizard": {
-      "Package": "datawizard",
-      "Version": "1.3.0",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "insight",
-        "stats",
-        "utils"
-      ],
-      "Hash": "6acfecf3792005ee2e2e1eb7ede6c1c1"
-    },
     "dbplyr": {
       "Package": "dbplyr",
       "Version": "2.5.1",
@@ -965,8 +926,8 @@
       "Package": "extrafont",
       "Version": "0.19",
       "Source": "GitHub",
-      "Remotes": "Rttf2pt1=github::wch/Rttf2pt1",
       "RemoteType": "github",
+      "Remotes": "Rttf2pt1=github::wch/Rttf2pt1",
       "RemoteHost": "api.github.com",
       "RemoteRepo": "extrafont",
       "RemoteUsername": "wch",
@@ -1160,22 +1121,6 @@
       ],
       "Hash": "4b29bf698d0c7bdb9f1e4976e7ade41d"
     },
-    "ggeffects": {
-      "Package": "ggeffects",
-      "Version": "2.3.2",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "datawizard",
-        "graphics",
-        "insight",
-        "reformulas",
-        "stats",
-        "utils"
-      ],
-      "Hash": "fd46e8c8dba6b292508fe307d130cc4c"
-    },
     "ggplot2": {
       "Package": "ggplot2",
       "Version": "4.0.1",
@@ -1197,6 +1142,23 @@
         "withr"
       ],
       "Hash": "1bfa14b2a1668b3569dafb0478b2636b"
+    },
+    "ggrepel": {
+      "Package": "ggrepel",
+      "Version": "0.9.7",
+      "Source": "Repository",
+      "Repository": "RSPM",
+      "Requirements": [
+        "R",
+        "Rcpp",
+        "S7",
+        "ggplot2",
+        "grid",
+        "rlang",
+        "scales",
+        "withr"
+      ],
+      "Hash": "d9587e0ee5df84161dafbabd36b848c7"
     },
     "ggthemes": {
       "Package": "ggthemes",
@@ -1321,21 +1283,6 @@
         "stats"
       ],
       "Hash": "de949855009e2d4d0e52a844e30617ae"
-    },
-    "hIRT": {
-      "Package": "hIRT",
-      "Version": "0.3.0",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "Matrix",
-        "R",
-        "ltm",
-        "pryr",
-        "rms",
-        "stats"
-      ],
-      "Hash": "9b6013273e97aa27e71681ab5f559f3a"
     },
     "haven": {
       "Package": "haven",
@@ -1484,19 +1431,6 @@
         "uuid"
       ],
       "Hash": "99df65cfef20e525ed38c3d2577f7190"
-    },
-    "insight": {
-      "Package": "insight",
-      "Version": "1.4.4",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "methods",
-        "stats",
-        "utils"
-      ],
-      "Hash": "c1822a73aa46a700ebae9d5d7995cdc3"
     },
     "irtoys": {
       "Package": "irtoys",
@@ -1700,21 +1634,6 @@
       ],
       "Hash": "c6fafa6cccb1e1dfe7f7d122efd6e6a7"
     },
-    "lobstr": {
-      "Package": "lobstr",
-      "Version": "1.1.3",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "cpp11",
-        "crayon",
-        "methods",
-        "prettyunits",
-        "rlang"
-      ],
-      "Hash": "385f2e3492ac98f4bb0b3e797078cd3b"
-    },
     "locfit": {
       "Package": "locfit",
       "Version": "1.5-9.12",
@@ -1904,22 +1823,6 @@
         "tibble"
       ],
       "Hash": "8d75f0669b1fb93885d39b9281672c5e"
-    },
-    "multcomp": {
-      "Package": "multcomp",
-      "Version": "1.4-29",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "TH.data",
-        "codetools",
-        "graphics",
-        "mvtnorm",
-        "sandwich",
-        "stats",
-        "survival"
-      ],
-      "Hash": "3350139bac9264546e523634ff6aa74b"
     },
     "multicool": {
       "Package": "multicool",
@@ -2119,17 +2022,6 @@
       ],
       "Hash": "ecc586dd8958e78d73048eebf737ebe6"
     },
-    "polspline": {
-      "Package": "polspline",
-      "Version": "1.1.25",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "graphics",
-        "stats"
-      ],
-      "Hash": "3e521dc3f358821bb25cd0018f0d0bb8"
-    },
     "polycor": {
       "Package": "polycor",
       "Version": "0.8-2",
@@ -2215,21 +2107,6 @@
       ],
       "Hash": "ef4b2bde05f5ad616f8084141c682fe6"
     },
-    "pryr": {
-      "Package": "pryr",
-      "Version": "0.1.6",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "Rcpp",
-        "codetools",
-        "lobstr",
-        "methods",
-        "stringr"
-      ],
-      "Hash": "cfcbe960eca81ceca61df5fa622693de"
-    },
     "ps": {
       "Package": "ps",
       "Version": "1.9.1",
@@ -2312,18 +2189,6 @@
       ],
       "Hash": "f146a5bfc94db048309712535d4d0aee"
     },
-    "rbibutils": {
-      "Package": "rbibutils",
-      "Version": "2.4.1",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "R",
-        "tools",
-        "utils"
-      ],
-      "Hash": "92dd8158e4025e954fd06fcda0def88b"
-    },
     "readr": {
       "Package": "readr",
       "Version": "2.1.6",
@@ -2361,19 +2226,6 @@
         "utils"
       ],
       "Hash": "18948de59f05d38a44d3e5065a76b4b6"
-    },
-    "reformulas": {
-      "Package": "reformulas",
-      "Version": "0.4.3.1",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "Matrix",
-        "Rdpack",
-        "methods",
-        "stats"
-      ],
-      "Hash": "c6f13f961ca08079b967220726c54cbb"
     },
     "rematch": {
       "Package": "rematch",
@@ -2471,36 +2323,6 @@
         "yaml"
       ],
       "Hash": "efe19db0fde0fff13cea7eec6f695021"
-    },
-    "rms": {
-      "Package": "rms",
-      "Version": "8.1-0",
-      "Source": "Repository",
-      "Repository": "CRAN",
-      "Requirements": [
-        "Hmisc",
-        "MASS",
-        "Matrix",
-        "R",
-        "SparseM",
-        "cluster",
-        "colorspace",
-        "digest",
-        "ggplot2",
-        "grDevices",
-        "htmlTable",
-        "htmltools",
-        "knitr",
-        "methods",
-        "multcomp",
-        "nlme",
-        "polspline",
-        "quantreg",
-        "rpart",
-        "scales",
-        "survival"
-      ],
-      "Hash": "73848312923fc4b536bcf4774e86466a"
     },
     "rpart": {
       "Package": "rpart",
