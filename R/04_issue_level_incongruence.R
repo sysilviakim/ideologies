@@ -54,7 +54,8 @@ issue_long <- issue_by_party %>%
   ) %>%
   mutate(
     year = as.numeric(year),
-    issue_label = factor(issue_label, levels = issue_labels)
+    issue_label = factor(issue_label, levels = issue_labels),
+    party = factor(party, levels = c("Democrat", "Republican"))
   )
 
 rep_long <- issue_long %>% filter(party == "Republican")
@@ -93,7 +94,7 @@ p1 <- ggplot(
 
 pdf(
   file = here("fig", "issue_inc_lzstar_over_time.pdf"),
-  width = 6, height = 3.8
+  width = 7.9, height = 5
 )
 print(Kmisc::pdf_default(p1) + theme(legend.position = "bottom"))
 dev.off()
@@ -181,7 +182,8 @@ issue_long_symbolic <- issue_by_symbolic %>%
   ) %>%
   mutate(
     year = as.numeric(year),
-    issue_label = factor(issue_label, levels = issue_labels)
+    issue_label = factor(issue_label, levels = issue_labels),
+    symbolic = factor(symbolic, levels = c("Liberal", "Conservative"))
   )
 
 ## By-year visualization -------------------------------------------------------
@@ -219,7 +221,7 @@ p3 <- ggplot(
 
 pdf(
   file = here("fig", "issue_inc_lca_over_time.pdf"),
-  width = 6, height = 3.8
+  width = 7.9, height = 5
 )
 print(Kmisc::pdf_default(p3) + theme(legend.position = "bottom"))
 dev.off()
