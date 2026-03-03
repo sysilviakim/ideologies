@@ -370,7 +370,11 @@ ces_succinct <- ces_succinct %>%
         ),
         ## Directly using haven::labelled
         state = as_factor(state)
-      )
+      ) %>%
+      ## Convert any remaining haven_labelled columns (e.g. votereg,
+      ## participation_turnout_past) so bind_rows() never sees conflicting
+      ## value-label dictionaries across years.
+      mutate(across(where(haven::is.labelled), as_factor))
   ) %>%
   ## Drop unused factor levels
   map(droplevels)
