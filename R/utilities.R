@@ -225,11 +225,16 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
       x = "Year",
       y = y_label
     ) +
-    geom_text(
+    geom_text_repel(
       aes(label = formatC(!!as.name(var), 3, format = "f")),
-      vjust = -0.3,
-      nudge_y = nudge_y,
+      direction = "y",
+      nudge_y = 0.002,
+      force = 24,
+      box.padding = 0.2,
+      point.padding = 0.2,
       family = "CM Roman",
+      segment.color = NA,
+      max.overlaps = Inf,
       show.legend = FALSE
     ) +
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, 0.1)) +
