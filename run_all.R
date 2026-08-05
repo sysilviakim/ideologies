@@ -15,6 +15,3 @@ message("Finished 04_issue_level_incongruence.R")
 
 source(here::here("R", "05_appendix.R"))
 message("Finished 05_appendix.R")
-
-source(here::here("R", "06_appendix_extras.R"))
-message("Finished 06_appendix_extras.R")
