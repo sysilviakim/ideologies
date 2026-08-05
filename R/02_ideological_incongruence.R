@@ -235,7 +235,11 @@ ces_lca <- ces_final %>%
         race, income, religion, newsint, state,
         symbolic, pid3, pure ## No pid2; otherwise, Independents all dropped
       ) %>%
-      ## na.omit
+      ## na.omit conditions on the demographic covariates even though
+      ## lca_basic uses only the eight policy items; this drops 32--89
+      ## respondents per wave (0.1--0.2% of the policy+symbolic-complete
+      ## sample, mostly income/newsint nonresponse). Documented in SI
+      ## app:lca-selection.
       na.omit() %>%
       mutate(across(health_repeal_aca:environment_clean, ~ .x + 1)) %>%
       mutate(across(health_repeal_aca:state, ~ as.integer(as.numeric(.x))))
@@ -291,15 +295,8 @@ ces_lca <- ces_lca %>%
       assert_that(out %>% filter(pure == 1) %>% nrow() > 0)
       assert_that(out %>% filter(pure == -1) %>% nrow() > 0)
 
-      anchor_basic <- out %>%
-        filter(pure == 1) %>%
-        .$predclass_basic %>%
-        .[[1]]
-
-      anchor_covariates <- out %>%
-        filter(pure == 1) %>%
-        .$predclass_covariates %>%
-        .[[1]]
+      anchor_basic <- anchor_lca_class(out$predclass_basic, out$pure)
+      anchor_covariates <- anchor_lca_class(out$predclass_covariates, out$pure)
 
       ## If pure == 1 and predclass_basic == 1, then
       ## create predbasic_label "Liberal"
