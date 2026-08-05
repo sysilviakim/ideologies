@@ -427,12 +427,12 @@ lca_fit_stats <- imap_dfr(
           verbose = FALSE
         )
         tibble(
-          year  = gsub("yr", "", year_label),
+          year = gsub("yr", "", year_label),
           nclass = k,
-          aic   = fit$aic,
-          bic   = fit$bic,
-          llik  = fit$llik,
-          npar  = fit$npar
+          aic = fit$aic,
+          bic = fit$bic,
+          llik = fit$llik,
+          npar = fit$npar
         )
       }
     )
@@ -471,6 +471,9 @@ lca_bic_mat <- lca_bic_wide %>%
   as.matrix() %>%
   round(0)
 
+# Wrap the K= headers in math mode so the SI renders $K=1$, not K=1
+colnames(lca_bic_mat) <- paste0("$", colnames(lca_bic_mat), "$")
+
 stargazer_summary(lca_bic_mat, "lca_class_selection_bic.tex", digits = 0)
 
 # Logit Robustness Check =======================================================
@@ -484,7 +487,7 @@ logit_opr_inc <- ces_final %>%
       inc_lzstar ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data   = .x,
+      data = .x,
       family = binomial("logit")
     )
   )
@@ -503,7 +506,7 @@ logit_lca_inc <- ces_final %>%
       inc_lca_basic ~ pid3 +
         pid_strength + newsint + gender + age + race + educ + religion +
         media_tv + media_newspaper + state + income,
-      data   = .x,
+      data = .x,
       family = binomial("logit")
     )
   )
@@ -531,8 +534,8 @@ moderate_pct <- bind_rows(
     group_by(year) %>%
     summarise(
       party = "All",
-      pct   = mean(is_moderate) * 100,
-      n     = n(),
+      pct = mean(is_moderate) * 100,
+      n = n(),
       .groups = "drop"
     ),
   # By pid3
@@ -541,15 +544,16 @@ moderate_pct <- bind_rows(
     mutate(is_moderate = grepl("Moderate|Middle", ideo7)) %>%
     group_by(year, pid3) %>%
     summarise(
-      pct  = mean(is_moderate) * 100,
-      n    = n(),
+      pct = mean(is_moderate) * 100,
+      n = n(),
       .groups = "drop"
     ) %>%
     rename(party = pid3)
 ) %>%
   mutate(
     party = factor(party,
-      levels = c("All", "Democrat", "Republican", "Independent"))
+      levels = c("All", "Democrat", "Republican", "Independent")
+    )
   ) %>%
   arrange(year, party)
 
@@ -561,11 +565,11 @@ moderate_pct_wide <- moderate_pct %>%
 
 moderate_pct_wide %>%
   kbl(
-    format   = "latex",
+    format = "latex",
     booktabs = TRUE,
-    align    = "lcccc",
+    align = "lcccc",
     col.names = c("Year", "All", "Democrat", "Republican", "Independent"),
-    escape   = TRUE
+    escape = TRUE
   ) %>%
   save_kable(here("tab", "moderate_exclusion.tex"))
 
@@ -643,7 +647,7 @@ p_partisan_overlap <- partisan_overlap_long %>%
     limits = c(0, 0.45)
   ) +
   scale_x_continuous(breaks = analysis_years) +
-  facet_wrap(~ pid3) +
+  facet_wrap(~pid3) +
   labs(
     x = "Year",
     y = "Proportion (within party)",
