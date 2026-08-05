@@ -153,6 +153,30 @@ rename_lmterm <- function(df) {
     ))
 }
 
+#' Anchor a poLCA latent class label by majority vote among pure liberals
+#'
+#' poLCA class numbering is arbitrary (label switching across runs/waves).
+#' The class containing respondents whose responses are all liberal-coded
+#' (`pure == 1`) is labeled "Liberal." A single-respondent anchor could
+#' silently flip every downstream incongruence rate if that one respondent
+#' were misclassified, so anchor by majority vote and fail loudly unless
+#' the vote is near-unanimous.
+#'
+#' @param predclass Integer vector of poLCA predicted classes.
+#' @param pure Vector with 1 = all responses liberal-coded.
+#' @param threshold Minimum share of pure liberals in the anchor class.
+#' @return The integer class label to be read as "Liberal."
+anchor_lca_class <- function(predclass, pure, threshold = 0.99) {
+  votes <- predclass[!is.na(pure) & pure == 1]
+  assert_that(length(votes) > 0, msg = "No pure-liberal respondents to anchor on")
+  anchor <- as.integer(names(which.max(table(votes))))
+  assert_that(
+    mean(votes == anchor) >= threshold,
+    msg = "LCA anchor contested: pure-liberal respondents split across classes"
+  )
+  anchor
+}
+
 ## Over-time plot wrapper
 overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
                          nudge_y = 0.004, digits = NULL,
@@ -168,8 +192,11 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         ~ .x %>%
           ungroup() %>%
           summarise(
-            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE),
-            n = n()
+            ## n must be the CI denominator: complete cases on `var` only,
+            ## not the raw group size (var can be structurally missing,
+            ## e.g., inc_lca_basic for symbolic moderates)
+            n = sum(!is.na(!!as.name(var))),
+            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE)
           ),
         .id = "year"
       ) %>%
@@ -181,8 +208,9 @@ overtime_viz <- function(dl, var, subgroup = NULL, ymax = 0.4,
         ~ .x %>%
           group_by(!!as.name(subgroup)) %>%
           summarise(
-            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE),
-            n = n()
+            ## Complete cases on `var` only; see note above
+            n = sum(!is.na(!!as.name(var))),
+            !!as.name(var) := mean(!!as.name(var), na.rm = TRUE)
           ),
         .id = "year"
       ) %>%
@@ -464,4 +492,3 @@ stargazer_regression <- function(
     out = here("tab", outfile)
   )
 }
-
