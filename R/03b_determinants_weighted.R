@@ -280,7 +280,7 @@ issue_labels_verbose <- c(
   gun_concealed_carry    = "Easier concealed-carry permits",
   immigration_legal      = "Grant legal status to immigrants",
   abortion_unconditional = "Unconditional right to abortion",
-  environment_emissions  = "Regulate CO₂ emissions",
+  environment_emissions  = "Regulate CO$_2$ emissions",
   environment_renewable  = "Require renewable fuels",
   environment_clean      = "Strengthen Clean Air/Water Act"
 )
@@ -320,7 +320,7 @@ is_proportion <- function(x) {
   is.finite(max(x, na.rm = TRUE)) && max(x, na.rm = TRUE) <= 1
 }
 
-# Format one numeric column to character, adding \alert{} if > 50%
+# Format one numeric column to character, bolding values above thresh_pct
 fmt_num_col <- function(col) {
   prop <- is_proportion(col)
   shown_vals <- if (prop) 100 * col else col # what we print
