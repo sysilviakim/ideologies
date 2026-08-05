@@ -526,6 +526,7 @@ stargazer_regression(
 ## category, so readers can assess whether changes in moderate share confound
 ## the observed decline in symbolic-operational incongruence over time.
 
+# [Part 1]: Share of Respondents Excluded as Symbolic Moderates
 moderate_pct <- bind_rows(
   # Overall row (all respondents with non-missing ideo7)
   df_full %>%
@@ -572,6 +573,86 @@ moderate_pct_wide %>%
     escape = TRUE
   ) %>%
   save_kable(here("tab", "moderate_exclusion.tex"))
+
+## [Part 2]: Operational Ideolgy of Symbolic Moderates
+
+# LCA for operational ideology diagnosis
+policy_vars <- c("health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry", 
+                 "immigration_legal", "abortion_unconditional", "environment_emissions", 
+                 "environment_renewable", "environment_clean")
+
+# collapse 7-point ideology into a 3-category factor
+df_lca_input <- df_full %>%
+  filter(pid3 %in% c("Democrat", "Republican")) %>%
+  mutate(
+    symbolic3 = case_when(
+      grepl("Liberal", ideo7, ignore.case = TRUE) ~ "Liberal",
+      grepl("Conservative", ideo7, ignore.case = TRUE) ~ "Conservative",
+      grepl("Moderate|Middle", ideo7, ignore.case = TRUE) ~ "Moderate",
+      TRUE ~ NA_character_
+    ),
+    symbolic3 = factor(symbolic3, levels = c("Liberal", "Moderate", "Conservative"))
+  ) %>%
+  filter(!is.na(symbolic3)) %>%
+  drop_na(all_of(policy_vars)) %>%
+  mutate(across(all_of(policy_vars), ~ as.integer(as.numeric(.x)) + 1))
+
+set.seed(1234)
+lca_formula <- as.formula(paste("cbind(", paste(policy_vars, collapse = ", "), ") ~ 1"))
+lca_table_model <- poLCA(lca_formula, data = df_lca_input, nclass = 2, verbose = FALSE)
+
+df_lca_input$predclass <- lca_table_model$predclass
+
+# Identify the "Liberal" class using ideological purists or Democratic baseline dominance
+if ("pure" %in% colnames(df_lca_input) && any(df_lca_input$pure == 1, na.rm = TRUE)) {
+  liberal_class_num <- df_lca_input %>% 
+    filter(pure == 1) %>% 
+    count(predclass) %>% 
+    arrange(desc(n)) %>% 
+    slice(1) %>% 
+    pull(predclass)
+} else {
+  # The highest concentration of Democrats as "Liberal"
+  liberal_class_num <- df_lca_input %>% 
+    filter(pid3 == "Democrat") %>% 
+    count(predclass) %>% 
+    arrange(desc(n)) %>% 
+    slice(1) %>% 
+    pull(predclass)
+}
+
+df_table_final <- df_lca_input %>%
+  mutate(
+    operational_lca = if_else(predclass == liberal_class_num, "Liberal", "Conservative")
+  )
+
+table_output <- df_table_final %>%
+  group_by(pid3, symbolic3, operational_lca) %>%
+  tally() %>%
+  group_by(pid3, symbolic3) %>%
+  mutate(percentage = n / sum(n) * 100) %>%
+  ungroup()
+
+table_wide <- table_output %>%
+  mutate(cell_value = paste0(sprintf("%.1f", percentage), "%")) %>%
+  select(pid3, symbolic3, operational_lca, cell_value) %>%
+  pivot_wider(names_from = operational_lca, values_from = cell_value) %>%
+  rename(
+    `Party` = pid3,
+    `Symbolic Ideology` = symbolic3,
+    `Operational: Conservative` = Conservative,
+    `Operational: Liberal` = Liberal
+  )
+
+table_df <- as.data.frame(table_wide)
+
+stargazer(table_df, 
+          summary = FALSE,
+          float = FALSE,
+          header = FALSE,
+          type = "latex", 
+          out = here::here("tab", "pid_ideo_distribution.tex"),
+          rownames = FALSE)
 
 # Overlap Between Incongruence Types (Democrats and Republicans) ===============
 ## Cross-tabulate within-operational (inc_lzstar) and symbolic-operational
