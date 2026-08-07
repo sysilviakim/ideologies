@@ -247,19 +247,28 @@ p_filtered <- coef_plot_data_sum %>%
   ) +
   scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
   labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 15) +
+  theme_minimal(base_size = 18) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom",
     panel.grid.major = element_line(linetype = "dotted"),
-    panel.grid.minor = element_line(linetype = "dotted")
+    panel.grid.minor = element_line(linetype = "dotted"),
+    # Legend text is held below base_size so six year entries still fit on
+    # one row at the enlarged base font.
+    legend.title = element_text(size = 15),
+    legend.text = element_text(size = 13),
+    # Pull the legend up toward the panel; the defaults scale with base_size
+    # and leave a wide band of white space at base_size 18.
+    legend.box.spacing = unit(0.15, "cm"),
+    legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    plot.margin = margin(t = 5.5, r = 8, b = 2, l = 5.5)
   ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(
   here("fig", "coefplot_opr_det_star_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3.5,
+  width = 7.5, height = 3.9,
   device = cairo_pdf
 )
 
@@ -309,19 +318,28 @@ p_filtered <- coef_plot_data_filtered_clean %>%
   ) +
   scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
   labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 15) +
+  theme_minimal(base_size = 18) +
   theme(
     text = element_text(family = "Times New Roman"),
     legend.position = "bottom",
     panel.grid.major = element_line(linetype = "dotted"),
-    panel.grid.minor = element_line(linetype = "dotted")
+    panel.grid.minor = element_line(linetype = "dotted"),
+    # Legend text is held below base_size so six year entries still fit on
+    # one row at the enlarged base font.
+    legend.title = element_text(size = 15),
+    legend.text = element_text(size = 13),
+    # Pull the legend up toward the panel; the defaults scale with base_size
+    # and leave a wide band of white space at base_size 18.
+    legend.box.spacing = unit(0.15, "cm"),
+    legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    plot.margin = margin(t = 5.5, r = 8, b = 2, l = 5.5)
   ) +
   guides(color = guide_legend(nrow = 1))
 
 ggsave(
   here("fig", "coefplot_lca_det_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3.5,
+  width = 7.5, height = 3.9,
   device = cairo_pdf
 )
 showtext_auto(FALSE)
