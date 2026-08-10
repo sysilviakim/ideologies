@@ -3,6 +3,11 @@ source(here::here("R", "utilities.R"))
 ## what % hold the ideologically "inconsistent" position on each issue?
 load(here("data", "tidy", "ces_final.Rda"))
 
+# The pooled heatmaps run viridis in reverse, so the darkest purple marks the
+# highest (most salient) share. Labels on cells above this percentage need
+# white type to stay legible against that dark fill.
+HEATMAP_WHITE_CUT <- 50
+
 # Within-operational Incongruence ==============================================
 
 # Define cross-pressured value by party:
@@ -110,10 +115,14 @@ p2 <- ggplot(
 ) +
   geom_tile(color = "white", linewidth = 0.5) +
   geom_text(
-    aes(label = sprintf("%.0f%%", pct_mean)),
-    size = 4, family = "CM Roman"
+    aes(
+      label = sprintf("%.0f%%", pct_mean),
+      color = pct_mean > HEATMAP_WHITE_CUT
+    ),
+    size = 4, family = "CM Roman", show.legend = FALSE
   ) +
-  scale_fill_viridis_c(limits = c(0, 100)) +
+  scale_color_manual(values = c(`FALSE` = "grey15", `TRUE` = "white")) +
+  scale_fill_viridis_c(limits = c(0, 100), direction = -1) +
   labs(
     # title = "Issue-Level Drivers of Within-operational Incongruence",
     # subtitle = "Among incongruent, % holding cross-pressured position (2014-2024)",
@@ -237,13 +246,17 @@ p4 <- ggplot(
 ) +
   geom_tile(color = "white", linewidth = 0.5) +
   geom_text(
-    aes(label = sprintf("%.0f%%", pct_mean)),
-    size = 4, family = "CM Roman"
+    aes(
+      label = sprintf("%.0f%%", pct_mean),
+      color = pct_mean > HEATMAP_WHITE_CUT
+    ),
+    size = 4, family = "CM Roman", show.legend = FALSE
   ) +
-  scale_fill_viridis_c(limits = c(0, 100)) +
+  scale_color_manual(values = c(`FALSE` = "grey15", `TRUE` = "white")) +
+  scale_fill_viridis_c(limits = c(0, 100), direction = -1) +
   labs(
     # title = "Issue-Level Drivers of Symbolic-Operational Incongruence",
-    # subtitle = 
+    # subtitle =
     #  "Among incongruent, % holding cross-pressured position (2014-2024)",
     x = NULL,
     y = NULL,

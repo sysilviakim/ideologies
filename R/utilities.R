@@ -406,6 +406,91 @@ extract_model_coefs <- function(
   coef_data
 }
 
+## Covariates displayed in the succinct determinants coefficient plots
+## (main text and SI); full models appear in the appendix tables. The
+## group column drives visual grouping (facet gaps) in plot_coef_summary.
+## Deliberate exclusions: "News interest: don't know" (tiny cell whose CI
+## spans the panel), age (per-year continuous scale is invisible next to
+## dummy coefficients), "Other gender" (asked only from 2022), and
+## religion/media/income (small or duplicative of news interest).
+det_coefplot_terms <- tibble::tribble(
+  ~term, ~group,
+  "Independent", "Partisanship",
+  "Republican", "Partisanship",
+  "Strong partisan", "Partisanship",
+  "Not very strong partisan", "Partisanship",
+  "News interest: some of the time", "News interest",
+  "News interest: only now and then", "News interest",
+  "News interest: hardly at all", "News interest",
+  "High school graduate", "Education",
+  "Some college", "Education",
+  "2-year", "Education",
+  "4-year", "Education",
+  "Post-grad", "Education",
+  "Woman", "Demographics",
+  "Black", "Demographics",
+  "Hispanic/Latino", "Demographics",
+  "Asian", "Demographics",
+  "Other race", "Demographics"
+)
+
+#' Succinct determinants coefficient plot
+#'
+#' Filters extracted coefficients to the summary terms and renders the
+#' dot-and-CI plot shared by the main-text and SI (weighted) versions,
+#' so the two cannot drift apart stylistically.
+#'
+#' @param coef_data Tibble from extract_model_coefs()
+#' @param terms Tibble with term and group columns, top to bottom
+#'   (default det_coefplot_terms)
+#' @return ggplot object
+plot_coef_summary <- function(coef_data, terms = det_coefplot_terms) {
+  coef_data %>%
+    filter(!is.na(term)) %>%
+    inner_join(terms, by = "term") %>%
+    mutate(
+      term = factor(term, levels = rev(terms$term)),
+      group = factor(group, levels = unique(terms$group))
+    ) %>%
+    ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
+    facet_grid(rows = vars(group), scales = "free_y", space = "free_y") +
+    scale_color_viridis_d(direction = -1, end = 0.85) +
+    geom_vline(
+      xintercept = 0, linetype = "dotted", color = "black", linewidth = 1
+    ) +
+    geom_point(position = position_dodge(width = 0.6)) +
+    geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
+      height = 0.2,
+      position = position_dodge(width = 0.6),
+      orientation = "y"
+    ) +
+    scale_x_continuous(
+      labels = function(x) formatC(x, digits = 3, format = "f")
+    ) +
+    labs(x = "Coefficient Estimate", y = NULL, color = NULL, shape = NULL) +
+    theme_minimal(base_size = 18) +
+    theme(
+      text = element_text(family = "Times New Roman"),
+      legend.position = "bottom",
+      # The long covariate labels shrink the panel and would shift a
+      # panel-anchored legend right, clipping "2024"; anchor the legend to
+      # the full canvas instead (needs ggplot2 >= 3.5).
+      legend.location = "plot",
+      legend.text = element_text(size = 13),
+      # Blank strips + panel spacing turn the row facets into visual
+      # gaps between covariate groups rather than labeled panels.
+      strip.text = element_blank(),
+      panel.spacing.y = unit(1, "lines"),
+      legend.box.spacing = unit(0.15, "cm"),
+      legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+      # r must fit the half-width of the last x-axis label, which overhangs
+      # the panel edge; 8pt left "0.075" flush with the canvas (clipped in
+      # some viewers) at any export width.
+      plot.margin = margin(t = 5.5, r = 20, b = 2, l = 5.5)
+    ) +
+    guides(color = guide_legend(nrow = 1))
+}
+
 #' Post-process fitted models with robust standard errors
 #'
 #' Takes a list of fitted lm models and returns a standardized list with

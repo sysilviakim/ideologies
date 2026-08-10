@@ -224,51 +224,16 @@ coef_plot_data_all <- extract_model_coefs(
   filter_terms = NULL
 )
 
-## W-opr coefficient plot - succinct ver.
-sum_terms <- c(
-  "Independent",
-  "Republican",
-  "Strong partisan",
-  "Not very strong partisan"
-)
-coef_plot_data_sum <- coef_plot_data_all %>%
-  filter(term %in% sum_terms) %>%
-  mutate(term = factor(term, levels = rev(sum_terms)))
-
-p_filtered <- coef_plot_data_sum %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_vline(xintercept = 0, linetype = "dotted", color = "black", linewidth = 1) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6),
-    orientation = "y"
-  ) +
-  scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
-  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 18) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom",
-    panel.grid.major = element_line(linetype = "dotted"),
-    panel.grid.minor = element_line(linetype = "dotted"),
-    # Legend text is held below base_size so six year entries still fit on
-    # one row at the enlarged base font.
-    legend.title = element_text(size = 15),
-    legend.text = element_text(size = 13),
-    # Pull the legend up toward the panel; the defaults scale with base_size
-    # and leave a wide band of white space at base_size 18.
-    legend.box.spacing = unit(0.15, "cm"),
-    legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
-    plot.margin = margin(t = 5.5, r = 8, b = 2, l = 5.5)
-  ) +
-  guides(color = guide_legend(nrow = 1))
+## W-opr coefficient plot - succinct ver. Term list and shared plot code
+## live in utilities.R (det_coefplot_terms / plot_coef_summary).
+p_filtered <- plot_coef_summary(coef_plot_data_all)
 
 ggsave(
   here("fig", "coefplot_opr_det_star_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3.9,
+  ## Sized for side-by-side .49\textwidth subfigures in fig:determinants;
+  ## 6.2 (not 6) keeps the last x-axis label from clipping at the edge
+  width = 6.2, height = 8.6,
   device = cairo_pdf
 )
 
@@ -301,45 +266,14 @@ coef_plot_data_lca_all <- extract_model_coefs(
   filter_terms = NULL
 )
 
-coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
-  filter(term %in% sum_terms) %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term, levels = rev(sum_terms)))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_vline(xintercept = 0, linetype = "dotted", color = "black", linewidth = 1) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6),
-    orientation = "y"
-  ) +
-  scale_x_continuous(labels = function(x) formatC(x, digits = 3, format = "f")) +
-  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 18) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom",
-    panel.grid.major = element_line(linetype = "dotted"),
-    panel.grid.minor = element_line(linetype = "dotted"),
-    # Legend text is held below base_size so six year entries still fit on
-    # one row at the enlarged base font.
-    legend.title = element_text(size = 15),
-    legend.text = element_text(size = 13),
-    # Pull the legend up toward the panel; the defaults scale with base_size
-    # and leave a wide band of white space at base_size 18.
-    legend.box.spacing = unit(0.15, "cm"),
-    legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
-    plot.margin = margin(t = 5.5, r = 8, b = 2, l = 5.5)
-  ) +
-  guides(color = guide_legend(nrow = 1))
+p_filtered <- plot_coef_summary(coef_plot_data_lca_all)
 
 ggsave(
   here("fig", "coefplot_lca_det_sum.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 3.9,
+  ## Sized for side-by-side .49\textwidth subfigures in fig:determinants;
+  ## 6.2 (not 6) keeps the last x-axis label from clipping at the edge
+  width = 6.2, height = 8.6,
   device = cairo_pdf
 )
 showtext_auto(FALSE)

@@ -482,6 +482,11 @@ colnames(lca_bic_mat) <- paste0("$", colnames(lca_bic_mat), "$")
 
 stargazer_summary(lca_bic_mat, "lca_class_selection_bic.tex", digits = 0)
 
+# stargazer escapes the dollars above into \$, which would print literal $
+# signs. Unescape so the headers render as math.
+bic_tex <- here("tab", "lca_class_selection_bic.tex")
+writeLines(gsub("\\$", "$", readLines(bic_tex), fixed = TRUE), bic_tex)
+
 # Logit Robustness Check =======================================================
 ## OLS (LPM) estimates may predict outside [0,1] when outcome prevalence is
 ## low (1.8%--8.2% for within-operational incongruence). We replicate both
@@ -744,12 +749,22 @@ p_partisan_overlap <- partisan_overlap_long %>%
     color = NULL, shape = NULL
   ) +
   theme_bw() +
-  theme(text = element_text(family = "serif"), legend.position = "bottom")
+  theme(
+    text = element_text(family = "serif"),
+    legend.position = "bottom",
+    # Trim the white band between panel and legend, and the outer padding.
+    legend.box.spacing = unit(0.1, "cm"),
+    legend.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    legend.box.margin = margin(t = 0, r = 0, b = 0, l = 0),
+    plot.margin = margin(t = 3, r = 5, b = 2, l = 3)
+  )
 
+# Exported narrower than the 6.5in text block it is scaled into, so the
+# default 11pt theme font renders near body size instead of shrinking.
 ggsave(
   here("fig", "partisan_both_incongruence.pdf"),
   p_partisan_overlap,
-  width = 9, height = 4
+  width = 7, height = 3.5
 )
 
 # Symbolic Moderates: Full Symbolic x Operational Distribution =================

@@ -171,38 +171,15 @@ coef_plot_data_all <- extract_model_coefs(
   filter_terms = NULL
 )
 
-## W-opr coefficient plot - succinct ver.
-sum_terms <- c(
-  "Independent",
-  "Republican",
-  "Strong partisan",
-  "Not very strong partisan"
-)
-coef_plot_data_sum <- coef_plot_data_all %>%
-  filter(term %in% sum_terms) %>%
-  mutate(term = factor(term, levels = rev(sum_terms)))
-
-p_filtered <- coef_plot_data_sum %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6),
-    orientation = "y"
-  ) +
-  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 15) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
-  ) +
-  guides(color = guide_legend(nrow = 1))
+## W-opr coefficient plot - succinct ver. Term list and shared plot code
+## live in utilities.R (det_coefplot_terms / plot_coef_summary).
+p_filtered <- plot_coef_summary(coef_plot_data_all)
 
 ggsave(
   here("fig", "coefplot_opr_det_star_sum_weighted.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 4,
+  ## Sized for a standalone SI float at 0.8\linewidth
+  width = 7.5, height = 8.6,
   device = cairo_pdf
 )
 
@@ -233,31 +210,12 @@ coef_plot_data_lca_all <- extract_model_coefs(
   filter_terms = NULL
 )
 
-coef_plot_data_filtered_clean <- coef_plot_data_lca_all %>%
-  filter(term %in% sum_terms) %>%
-  filter(!is.na(term)) %>%
-  mutate(term = factor(term, levels = rev(sum_terms)))
-
-p_filtered <- coef_plot_data_filtered_clean %>%
-  ggplot(aes(x = estimate, y = term, color = year, shape = year)) +
-  scale_color_viridis_d(direction = -1, end = 0.85) +
-  geom_point(position = position_dodge(width = 0.6)) +
-  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
-    height = 0.2,
-    position = position_dodge(width = 0.6),
-    orientation = "y"
-  ) +
-  labs(x = "Coefficient Estimate", y = NULL, color = "Year", shape = "Year") +
-  theme_minimal(base_size = 15) +
-  theme(
-    text = element_text(family = "Times New Roman"),
-    legend.position = "bottom"
-  ) +
-  guides(color = guide_legend(nrow = 1))
+p_filtered <- plot_coef_summary(coef_plot_data_lca_all)
 
 ggsave(here("fig", "coefplot_lca_det_sum_weighted.pdf"),
   plot = p_filtered,
-  width = 7.5, height = 4,
+  ## Sized for a standalone SI float at 0.8\linewidth
+  width = 7.5, height = 8.6,
   device = cairo_pdf
 )
 showtext_auto(FALSE)
