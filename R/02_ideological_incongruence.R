@@ -213,7 +213,10 @@ p_list <- ces_final %>%
       theme_minimal() +
       scale_color_manual(values = pid3_color) +
       scale_fill_manual(values = pid3_color) +
-      theme(legend.position = "bottom") +
+      theme(
+        text = element_text(family = "Times New Roman"), # <--- 폰트 패밀리 명시
+        plot.title = element_text(family = "Times New Roman"),
+        legend.position = "bottom") +
       ggtitle(paste0("Year: ", gsub("yr", "", unique(.x$year))))
   )
 

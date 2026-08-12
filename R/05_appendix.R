@@ -889,7 +889,7 @@ p_moderates <- overtime_viz(
 )
 pdf(here("fig", "inc_party_op_moderates_pid2.pdf"), width = 5.2, height = 3.0)
 showtext_begin()
-print(p_moderates)
+print(p_moderates + theme(text = element_text(family = "serif")))
 showtext_end()
 dev.off()
 
@@ -900,7 +900,7 @@ ces_lz10 <- ces_final %>%
 p_lz10 <- overtime_viz(ces_lz10, "inc_lzstar10", "pid3", nudge_y = 0.004)
 pdf(here("fig", "inc_pf_lzstar10_pid3.pdf"), width = 5.2, height = 3.0)
 showtext_begin()
-print(p_lz10)
+print(p_lz10 + theme(text = element_text(family = "Times New Roman")))
 showtext_end()
 dev.off()
 
@@ -965,7 +965,7 @@ ces_mw <- ces_mw %>%
 p_mw <- overtime_viz(ces_mw, "inc_lzstar_mw", "pid3", nudge_y = 0.004)
 pdf(here("fig", "inc_pf_lzstar_minwage_pid3.pdf"), width = 5.2, height = 3.0)
 showtext_begin()
-print(p_mw)
+print(p_mw + theme(text = element_text(family = "serif")))
 showtext_end()
 dev.off()
 
@@ -1001,7 +1001,7 @@ p_folded <- overtime_viz(
 )
 pdf(here("fig", "folded_index_pid3.pdf"), width = 5.2, height = 3.0)
 showtext_begin()
-print(p_folded)
+print(p_folded + theme(text = element_text(family = "serif")))
 showtext_end()
 dev.off()
 

@@ -577,3 +577,20 @@ stargazer_regression <- function(
     out = here("tab", outfile)
   )
 }
+
+# System Serif Font Setting ====================================================
+## Register system Times New Roman font for showtext PDF exports
+sys_name <- Sys.info()["sysname"]
+
+font_path <- case_when(
+  sys_name == "Darwin"  ~ "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
+  sys_name == "Windows" ~ "C:/Windows/Fonts/times.ttf",
+  TRUE                  ~ "Times New Roman.ttf"
+)
+
+if (file.exists(font_path)) {
+  # Register font aliases (excluding default reserved name 'serif')
+  font_add("Times New Roman", regular = font_path)
+  font_add("CM Roman", regular = font_path) # overtime_viz & ggplot theme match
+  showtext_auto()
+}
