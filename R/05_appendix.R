@@ -885,7 +885,7 @@ saveRDS(moderates_trend, file.path(out_dir, "moderates_partisan_op_trend.rds"))
 
 p_moderates <- overtime_viz(
   ces_moderates, "inc_party_op_mod", "pid2",
-  ymax = 0.5, nudge_y = 0.012
+  ymax = 0.6, nudge_y = 0.012
 )
 pdf(here("fig", "inc_party_op_moderates_pid2.pdf"), width = 5.2, height = 3.0)
 showtext_begin()
