@@ -676,9 +676,9 @@ stargazer(table_df,
 ## partisans with non-missing values on both measures are included.
 
 overlap_colors <- c(
-  "Both"                      = "#1B9E77",
-  "Within-operational only"   = "#7570B3",
-  "Symbolic-operational only" = "#E6AB02"
+  "Both"                                   = "#1B9E77",
+  "Within-operational incongruence only"   = "#7570B3",
+  "Symbolic-operational incongruence only" = "#E6AB02"
 )
 
 partisan_overlap_long <- ces_final %>%
@@ -692,8 +692,10 @@ partisan_overlap_long <- ces_final %>%
       mutate(
         overlap_type = case_when(
           inc_lzstar == 1 & inc_lca_basic == 1 ~ "Both",
-          inc_lzstar == 1 & inc_lca_basic == 0 ~ "Within-operational only",
-          inc_lzstar == 0 & inc_lca_basic == 1 ~ "Symbolic-operational only",
+          inc_lzstar == 1 & inc_lca_basic == 0 ~
+            "Within-operational incongruence only",
+          inc_lzstar == 0 & inc_lca_basic == 1 ~
+            "Symbolic-operational incongruence only",
           TRUE ~ "Neither"
         )
       ) %>%
@@ -717,8 +719,8 @@ p_partisan_overlap <- partisan_overlap_long %>%
       overlap_type,
       levels = c(
         "Both",
-        "Within-operational only",
-        "Symbolic-operational only"
+        "Within-operational incongruence only",
+        "Symbolic-operational incongruence only"
       )
     ),
     pid3 = factor(pid3, levels = c("Democrat", "Republican"))
@@ -1027,3 +1029,312 @@ print(
   booktabs = TRUE,
   file = here("tab", "folded_lzstar_correlation.tex")
 )
+
+# Measurement Invariance Across Waves ==========================================
+## Tests whether IRT item parameters are stable across survey years; without
+## invariance, comparing lz* across years conflates response misfit with
+## year-specific item functioning. Produces the SI's invariance tables
+## (tab/measurement_invariance_{fit,lrt}.tex, tab/{discrimination,
+## difficulty}_by_year.tex) and fig/measurement_invariance_facets.pdf.
+library(gridExtra)
+
+#' Format a p-value for LaTeX without overstating precision
+#'
+#' At CES sample sizes an invariance LRT is near-certain to reject, so the
+#' table must report what was actually computed rather than a hardcoded
+#' threshold.
+#'
+#' @param p Numeric p-value.
+#' @param digits Decimal places for p-values at or above the floor.
+#' @return A LaTeX-ready character string.
+format_p_tex <- function(p, digits = 3) {
+  floor_val <- 10^(-digits)
+  if (is.na(p)) {
+    return("---")
+  }
+  if (p < floor_val) {
+    floor_txt <- sub("^0", "", format(floor_val, scientific = FALSE))
+    return(sprintf("$<$%s", floor_txt))
+  }
+  sprintf("%.3f", p)
+}
+
+mi_items <- c(
+  "health_repeal_aca", "gun_ban_rifles", "gun_concealed_carry",
+  "immigration_legal", "abortion_unconditional",
+  "environment_emissions", "environment_renewable", "environment_clean"
+)
+
+mi_item_labels <- c(
+  "health_repeal_aca" = "Repeal ACA",
+  "gun_ban_rifles" = "Ban Assault Rifles",
+  "gun_concealed_carry" = "Concealed Carry",
+  "immigration_legal" = "Legal Status",
+  "abortion_unconditional" = "Abortion Choice",
+  "environment_emissions" = "CO2 Regulation",
+  "environment_renewable" = "Renewable Energy",
+  "environment_clean" = "Clean Air/Water"
+)
+
+## Recode so 1 = liberal-coded response on every item
+ces_mi <- ces_succinct %>%
+  imap(
+    ~ {
+      .x %>%
+        mutate(
+          health_repeal_aca = if_else(health_repeal_aca == "Support", 0L, 1L),
+          gun_ban_rifles = if_else(gun_ban_rifles == "Support", 1L, 0L),
+          gun_concealed_carry =
+            if_else(gun_concealed_carry == "Support", 0L, 1L),
+          immigration_legal =
+            if_else(immigration_legal == "Support", 1L, 0L),
+          abortion_unconditional =
+            if_else(abortion_unconditional == "Support", 1L, 0L),
+          environment_emissions =
+            if_else(environment_emissions == "Support", 1L, 0L),
+          environment_renewable =
+            if_else(environment_renewable == "Support", 1L, 0L),
+          environment_clean = if_else(environment_clean == "Support", 1L, 0L)
+        ) %>%
+        mutate(year = gsub("yr", "", .y)) %>%
+        select(all_of(mi_items), year)
+    }
+  ) %>%
+  bind_rows()
+
+mi_dat <- ces_mi %>%
+  select(all_of(mi_items), year) %>%
+  na.omit()
+
+mi_group <- factor(mi_dat$year)
+mi_item_data <- as.matrix(mi_dat[, mi_items])
+
+## Year-by-year 2PL models: item parameters per wave ---------------------------
+mi_years <- unique(mi_dat$year)
+year_models <- list()
+year_params <- list()
+
+for (yr in mi_years) {
+  yr_data <- mi_dat %>%
+    filter(year == yr) %>%
+    select(all_of(mi_items)) %>%
+    as.matrix()
+
+  mod <- mirt(yr_data, 1, itemtype = "2PL", verbose = FALSE)
+  year_models[[yr]] <- mod
+
+  params <- coef(mod, IRTpars = TRUE, simplify = TRUE)$items
+  year_params[[yr]] <- data.frame(
+    year = yr,
+    item = rownames(params),
+    a = params[, "a"],
+    b = params[, "b"],
+    stringsAsFactors = FALSE
+  )
+}
+
+params_df <- bind_rows(year_params) %>%
+  mutate(item_label = mi_item_labels[item])
+
+a_wide <- params_df %>%
+  select(item_label, year, a) %>%
+  pivot_wider(names_from = year, values_from = a) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 3)))
+
+b_wide <- params_df %>%
+  select(item_label, year, b) %>%
+  pivot_wider(names_from = year, values_from = b) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 3)))
+
+## Parameter variability across waves; the SI text and fignotes cite the
+## a-CV and b-SD ranges from this object.
+param_variability <- params_df %>%
+  group_by(item, item_label) %>%
+  summarise(
+    a_mean = mean(a, na.rm = TRUE),
+    a_sd = sd(a, na.rm = TRUE),
+    a_range = max(a, na.rm = TRUE) - min(a, na.rm = TRUE),
+    a_cv = sd(a, na.rm = TRUE) / mean(a, na.rm = TRUE),
+    b_mean = mean(b, na.rm = TRUE),
+    b_sd = sd(b, na.rm = TRUE),
+    b_range = max(b, na.rm = TRUE) - min(b, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+## Multi-group IRT invariance testing ------------------------------------------
+mod_configural <- multipleGroup(
+  mi_item_data,
+  model = 1, group = mi_group, itemtype = "2PL",
+  invariance = c(),
+  verbose = FALSE
+)
+
+mod_metric <- multipleGroup(
+  mi_item_data,
+  model = 1, group = mi_group, itemtype = "2PL",
+  invariance = c("slopes"),
+  verbose = FALSE
+)
+
+mod_scalar <- multipleGroup(
+  mi_item_data,
+  model = 1, group = mi_group, itemtype = "2PL",
+  invariance = c("slopes", "intercepts"),
+  verbose = FALSE
+)
+
+fit_stats <- data.frame(
+  Model = c("Configural", "Metric", "Scalar"),
+  LogLik = c(
+    mod_configural@Fit$logLik,
+    mod_metric@Fit$logLik,
+    mod_scalar@Fit$logLik
+  ),
+  AIC = c(
+    mod_configural@Fit$AIC,
+    mod_metric@Fit$AIC,
+    mod_scalar@Fit$AIC
+  ),
+  BIC = c(
+    mod_configural@Fit$BIC,
+    mod_metric@Fit$BIC,
+    mod_scalar@Fit$BIC
+  ),
+  npar = c(
+    extract.mirt(mod_configural, "nest"),
+    extract.mirt(mod_metric, "nest"),
+    extract.mirt(mod_scalar, "nest")
+  )
+)
+
+## Likelihood-ratio tests (more constrained model in numerator)
+chi2_metric <- 2 * (mod_configural@Fit$logLik - mod_metric@Fit$logLik)
+df_metric <- extract.mirt(mod_configural, "nest") -
+  extract.mirt(mod_metric, "nest")
+p_metric <- pchisq(chi2_metric, df = abs(df_metric), lower.tail = FALSE)
+
+chi2_scalar <- 2 * (mod_metric@Fit$logLik - mod_scalar@Fit$logLik)
+df_scalar <- extract.mirt(mod_metric, "nest") -
+  extract.mirt(mod_scalar, "nest")
+p_scalar <- pchisq(chi2_scalar, df = abs(df_scalar), lower.tail = FALSE)
+
+chi2_overall <- 2 * (mod_configural@Fit$logLik - mod_scalar@Fit$logLik)
+df_overall <- extract.mirt(mod_configural, "nest") -
+  extract.mirt(mod_scalar, "nest")
+p_overall <- pchisq(chi2_overall, df = abs(df_overall), lower.tail = FALSE)
+
+## Figure: item parameters by item and wave ------------------------------------
+p_facet_a <- ggplot(params_df, aes(x = as.numeric(year), y = a)) +
+  geom_line(color = "steelblue", linewidth = 0.8) +
+  geom_point(color = "steelblue", size = 2) +
+  facet_wrap(~item_label, scales = "free_y", ncol = 4) +
+  labs(
+    title = "Discrimination (a) Parameters by Item and Year",
+    x = "Year",
+    y = "Discrimination"
+  ) +
+  theme_minimal() +
+  theme(
+    strip.text = element_text(size = 9, face = "bold"),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) +
+  scale_x_continuous(breaks = c(2014, 2018, 2022))
+
+p_facet_b <- ggplot(params_df, aes(x = as.numeric(year), y = b)) +
+  geom_line(color = "darkred", linewidth = 0.8) +
+  geom_point(color = "darkred", size = 2) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray70") +
+  facet_wrap(~item_label, scales = "free_y", ncol = 4) +
+  labs(
+    title = "Difficulty (b) Parameters by Item and Year",
+    x = "Year",
+    y = "Difficulty"
+  ) +
+  theme_minimal() +
+  theme(
+    strip.text = element_text(size = 9, face = "bold"),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) +
+  scale_x_continuous(breaks = c(2014, 2018, 2022))
+
+pdf(
+  here("fig", "measurement_invariance_facets.pdf"),
+  width = 12, height = 8
+)
+grid.arrange(p_facet_a, p_facet_b, nrow = 2)
+dev.off()
+
+## Tables ----------------------------------------------------------------------
+sink(here("tab", "measurement_invariance_fit.tex"))
+cat("\\begin{tabular}{lrrrr}\n")
+cat("\\toprule\n")
+cat("Model & Log-Likelihood & AIC & BIC & Parameters \\\\\n")
+cat("\\midrule\n")
+for (i in 1:nrow(fit_stats)) {
+  cat(sprintf(
+    "%s & %s & %s & %s & %d \\\\\n",
+    fit_stats$Model[i],
+    formatC(fit_stats$LogLik[i], format = "f", digits = 0, big.mark = ","),
+    formatC(fit_stats$AIC[i], format = "f", digits = 0, big.mark = ","),
+    formatC(fit_stats$BIC[i], format = "f", digits = 0, big.mark = ","),
+    fit_stats$npar[i]
+  ))
+}
+cat("\\bottomrule\n")
+cat("\\end{tabular}\n")
+sink()
+
+sink(here("tab", "discrimination_by_year.tex"))
+cat("\\begin{tabular}{lcccccc}\n")
+cat("\\toprule\n")
+cat("Item & 2014 & 2016 & 2018 & 2020 & 2022 & 2024 \\\\\n")
+cat("\\midrule\n")
+for (i in 1:nrow(a_wide)) {
+  row_vals <- a_wide[i, ]
+  cat(sprintf(
+    "%s & %.2f & %.2f & %.2f & %.2f & %.2f & %.2f \\\\\n",
+    row_vals$item_label, row_vals$`2014`, row_vals$`2016`,
+    row_vals$`2018`, row_vals$`2020`, row_vals$`2022`, row_vals$`2024`
+  ))
+}
+cat("\\bottomrule\n")
+cat("\\end{tabular}\n")
+sink()
+
+sink(here("tab", "difficulty_by_year.tex"))
+cat("\\begin{tabular}{lcccccc}\n")
+cat("\\toprule\n")
+cat("Item & 2014 & 2016 & 2018 & 2020 & 2022 & 2024 \\\\\n")
+cat("\\midrule\n")
+for (i in 1:nrow(b_wide)) {
+  row_vals <- b_wide[i, ]
+  cat(sprintf(
+    "%s & %.2f & %.2f & %.2f & %.2f & %.2f & %.2f \\\\\n",
+    row_vals$item_label, row_vals$`2014`, row_vals$`2016`,
+    row_vals$`2018`, row_vals$`2020`, row_vals$`2022`, row_vals$`2024`
+  ))
+}
+cat("\\bottomrule\n")
+cat("\\end{tabular}\n")
+sink()
+
+sink(here("tab", "measurement_invariance_lrt.tex"))
+cat("\\begin{tabular}{llrrr}\n")
+cat("\\toprule\n")
+cat("Comparison & Test & $\\chi^2$ & df & $p$ \\\\\n")
+cat("\\midrule\n")
+cat(sprintf(
+  "Metric vs.\\ Configural & Slope invariance & %.2f & %d & %s \\\\\n",
+  chi2_metric, abs(df_metric), format_p_tex(p_metric)
+))
+cat(sprintf(
+  "Scalar vs.\\ Metric & Intercept invariance & %.2f & %d & %s \\\\\n",
+  chi2_scalar, abs(df_scalar), format_p_tex(p_scalar)
+))
+cat(sprintf(
+  "Scalar vs.\\ Configural & Full invariance & %.2f & %d & %s \\\\\n",
+  chi2_overall, abs(df_overall), format_p_tex(p_overall)
+))
+cat("\\bottomrule\n")
+cat("\\end{tabular}\n")
+sink()
